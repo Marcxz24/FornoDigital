@@ -1,13 +1,15 @@
-﻿using FornoDigitalApi.Contracts.Comum;
+﻿using FornoDigitalApi.Autorizacao;
+using FornoDigitalApi.Contracts.Comum;
 using FornoDigitalApi.Contracts.Produtos;
 using FornoDigitalApplication.Common.Paginacao;
-using FornoDigitalApplication.Produtos.CadastrarProduto;
 using FornoDigitalApplication.Produtos.AlterarDisponibilidadeProduto;
+using FornoDigitalApplication.Produtos.CadastrarProduto;
 using FornoDigitalApplication.Produtos.EditarProduto;
 using FornoDigitalApplication.Produtos.ListarProdutos;
 using FornoDigitalApplication.Produtos.ListarProdutosPaginado;
 using FornoDigitalApplication.Produtos.RemoverCodigoBarrasProduto;
 using FornoDigitalDomain.Entities.Produtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FornoDigitalApi.Controllers.Produtos
@@ -83,6 +85,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// <response code="400">Dados inválidos.</response>
         /// <response code="409">Já existe um produto cadastrado com esse nome.</response>
         [HttpPost("cadastrar")]
+        [Authorize(Policy = PoliticasAcesso.EditarProdutos)]
         [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -122,6 +125,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// Retorna também os produtos indisponíveis. Se não houver produtos, retorna uma lista vazia.
         /// </remarks>
         [HttpGet("listar-produtos")]
+        [Authorize(Policy = PoliticasAcesso.ConsultarProdutos)]
         [ProducesResponseType(
             typeof(IReadOnlyList<ProdutoResponse>),
             StatusCodes.Status200OK)]
@@ -156,6 +160,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// <response code="200">Página de produtos.</response>
         /// <response code="400">Parâmetros de paginação, busca, filtro ou ordenação inválidos.</response>
         [HttpGet]
+        [Authorize(Policy = PoliticasAcesso.ConsultarProdutos)]
         [ProducesResponseType(typeof(ResultadoPaginadoResponse<ProdutoResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<ResultadoPaginadoResponse<ProdutoResponse>>> ListarProdutosPaginado(
@@ -255,6 +260,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// Outro produto já utiliza o nome ou algum código de barras informado.
         /// </response>
         [HttpPut("{id}/editar")]
+        [Authorize(Policy = PoliticasAcesso.EditarProdutos)]
         [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -308,6 +314,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// <response code="400">Identificador inválido.</response>
         /// <response code="404">Produto ou código não encontrado.</response>
         [HttpDelete("{produtoId:guid}/codigos-barras/{codigoBarras}")]
+        [Authorize(Policy = PoliticasAcesso.EditarProdutos)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -345,6 +352,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// <response code="400">ID ou corpo inválido.</response>
         /// <response code="404">Produto não encontrado.</response>
         [HttpPatch("{id}/disponibilidade")]
+        [Authorize(Policy = PoliticasAcesso.AlterarDisponibilidadeProdutos)]
         [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

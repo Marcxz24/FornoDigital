@@ -1,5 +1,7 @@
-﻿using FornoDigitalApi.Contracts.Indicadores;
+﻿using FornoDigitalApi.Autorizacao;
+using FornoDigitalApi.Contracts.Indicadores;
 using FornoDigitalApplication.Vendas.ObterIndicadoresVendas;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FornoDigitalApi.Controllers.Indicadores
@@ -9,6 +11,7 @@ namespace FornoDigitalApi.Controllers.Indicadores
     /// </summary>
     [ApiController]
     [Route("api/indicadores")]
+    [Authorize(Policy = PoliticasAcesso.VisualizarIndicadores)]
     public sealed class IndicadoresController : ControllerBase
     {
         private readonly ObterIndicadoresVendasHandler _obterIndicadoresVendasHandler;

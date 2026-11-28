@@ -1,4 +1,5 @@
-﻿using FornoDigitalDomain.Entities.Clientes;
+﻿using FornoDigitalInfrastructure.Configurations.Comum;
+using FornoDigitalDomain.Entities.Clientes;
 using FornoDigitalInfrastructure.Configurations.Converters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -103,6 +104,9 @@ namespace FornoDigitalInfrastructure.Configurations.Clientes
             // (Nome, com Id como desempate) sem ordenar a tabela inteira em memória.
             builder.HasIndex(cliente => new { cliente.Nome, cliente.Id })
                 .HasDatabaseName("IX_Clientes_Nome_Id");
+
+            // Aplica as configurações padrão de auditoria.
+            builder.ConfigurarAutoria();
         }
     }
 }

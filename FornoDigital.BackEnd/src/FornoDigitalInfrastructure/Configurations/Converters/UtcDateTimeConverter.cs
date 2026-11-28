@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+﻿using FornoDigitalInfrastructure.Configurations.Comum;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FornoDigitalInfrastructure.Configurations.Converters
 {

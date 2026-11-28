@@ -1,4 +1,5 @@
-﻿using FornoDigitalDomain.Entities.Clientes;
+﻿using FornoDigitalInfrastructure.Configurations.Comum;
+using FornoDigitalDomain.Entities.Clientes;
 using FornoDigitalDomain.Entities.Vendas;
 using FornoDigitalInfrastructure.Configurations.Converters;
 using Microsoft.EntityFrameworkCore;
@@ -82,6 +83,9 @@ namespace FornoDigitalInfrastructure.Configurations.Vendas
                 .OnDelete(DeleteBehavior.SetNull);
 
             builder.Ignore(v => v.DataAtualizacao);
+
+            // Aplica as configurações padrão de auditoria.
+            builder.ConfigurarAutoria(registrarAtualizacao: false);
         }
     }
 }

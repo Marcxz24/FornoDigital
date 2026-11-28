@@ -1,4 +1,6 @@
-﻿using FornoDigitalApi.Contracts.Clientes;
+﻿using FornoDigitalApi.Autorizacao;
+using Microsoft.AspNetCore.Authorization;
+using FornoDigitalApi.Contracts.Clientes;
 using FornoDigitalApi.Contracts.Comum;
 using FornoDigitalApplication.Clientes.CadastrarCliente;
 using FornoDigitalApplication.Clientes.ListarCliente;
@@ -85,6 +87,7 @@ namespace FornoDigitalApi.Controllers.Clientes
         /// CPF e endereço são opcionais.
         /// </remarks>
         [HttpPost]
+        [Authorize(Policy = PoliticasAcesso.EditarClientes)]
         [Route("cadastrar")]
         [ProducesResponseType(typeof(ClienteResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -128,6 +131,7 @@ namespace FornoDigitalApi.Controllers.Clientes
         /// <remarks>
         /// Retorna uma coleção vazia quando ainda não há clientes.
         /// </remarks>
+        [Authorize(Policy = PoliticasAcesso.ConsultarClientes)]
         [HttpGet("listar")]
         [ProducesResponseType(typeof(IReadOnlyList<ClienteResponse>), StatusCodes.Status200OK)]
         public async Task<ActionResult<IReadOnlyList<ClienteResponse>>> ListarClientes()
@@ -173,6 +177,7 @@ namespace FornoDigitalApi.Controllers.Clientes
         /// <response code="200">Página de clientes.</response>
         /// <response code="400">Parâmetros de paginação, busca ou ordenação inválidos.</response>
         [HttpGet]
+        [Authorize(Policy = PoliticasAcesso.ConsultarClientes)]
         [ProducesResponseType(typeof(ResultadoPaginadoResponse<ClienteResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<ResultadoPaginadoResponse<ClienteResponse>>> ListarClientesPaginado(
@@ -256,6 +261,7 @@ namespace FornoDigitalApi.Controllers.Clientes
         /// <response code="200">Cadastro atualizado.</response>
         /// <response code="400">Dados inválidos.</response>
         /// <response code="404">Cliente não encontrado.</response>
+        [Authorize(Policy = PoliticasAcesso.EditarClientes)]
         [HttpPut("{id:guid}/editar")]
         [ProducesResponseType(typeof(ClienteResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -309,6 +315,7 @@ namespace FornoDigitalApi.Controllers.Clientes
         /// <response code="204">Cliente excluído.</response>
         /// <response code="404">Cliente não encontrado.</response>
         [HttpDelete("{id:guid}/excluir")]
+        [Authorize(Policy = PoliticasAcesso.ExcluirClientes)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> ExcluirCliente([FromRoute] Guid id)

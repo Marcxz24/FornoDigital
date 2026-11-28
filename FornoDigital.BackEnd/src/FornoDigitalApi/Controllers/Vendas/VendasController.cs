@@ -1,7 +1,9 @@
-﻿using FornoDigitalApi.Contracts.Vendas;
+﻿using FornoDigitalApi.Autorizacao;
+using FornoDigitalApi.Contracts.Vendas;
 using FornoDigitalApplication.Vendas.ListarVendas;
 using FornoDigitalApplication.Vendas.ObterVenda;
 using FornoDigitalApplication.Vendas.RegistrarVenda;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +15,7 @@ namespace FornoDigitalApi.Controllers.Vendas
     /// </summary>
     [ApiController]
     [Route("api/vendas")]
+    [Authorize(Policy = PoliticasAcesso.OperarVendas)]
     public sealed class VendasController : ControllerBase
     {
         private readonly RegistrarVendaHandler _registrarVendaHandler;

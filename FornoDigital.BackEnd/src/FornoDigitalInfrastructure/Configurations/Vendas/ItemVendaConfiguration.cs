@@ -1,4 +1,5 @@
-﻿using FornoDigitalDomain.Entities.Produtos;
+﻿using FornoDigitalInfrastructure.Configurations.Comum;
+using FornoDigitalDomain.Entities.Produtos;
 using FornoDigitalDomain.Entities.Vendas;
 using FornoDigitalInfrastructure.Configurations.Converters;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,9 @@ namespace FornoDigitalInfrastructure.Configurations.Vendas
                 .WithMany()
                 .HasForeignKey(item => item.ProdutoId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Ignore(item => item.CriadoPorFuncionarioId);
+            builder.Ignore(item => item.AtualizadoPorFuncionarioId);
         }
     }
 }

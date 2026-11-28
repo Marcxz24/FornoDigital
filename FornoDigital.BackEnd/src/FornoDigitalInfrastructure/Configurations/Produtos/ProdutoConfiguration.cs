@@ -1,4 +1,5 @@
-﻿using FornoDigitalDomain.Entities.Produtos;
+﻿using FornoDigitalInfrastructure.Configurations.Comum;
+using FornoDigitalDomain.Entities.Produtos;
 using FornoDigitalInfrastructure.Configurations.Converters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -120,6 +121,9 @@ namespace FornoDigitalInfrastructure.Configurations.Produtos
             builder.Navigation(produto => produto.CodigosBarras)
                 .HasField("_codigosBarras")
                 .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // Aplica as configurações padrão de auditoria.
+            builder.ConfigurarAutoria();
         }
     }
 }
