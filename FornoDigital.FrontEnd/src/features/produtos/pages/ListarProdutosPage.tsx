@@ -3,6 +3,7 @@ import { ProdutoCatalog } from "../components/ProdutoCatalog";
 import { ProdutoForm } from "../components/ProdutoForm";
 import { ProdutoFilters } from "../components/ProdutoFilters";
 import { useProdutosData } from "../hooks/useProdutosData";
+import { useAutenticacao } from "../../autenticacao/hooks/useAutenticacao";
 import type { Produto, ProdutoRequest } from "../types/produto";
 import {
   confirmarAcao,
@@ -28,6 +29,10 @@ export function ListarProdutosPage({
   onToggleTheme,
   onNavigate,
 }: ListarProdutosPageProps) {
+  const { possuiPermissao } = useAutenticacao();
+  const podeEditar = possuiPermissao("EditarProdutos");
+  const podeAlterarDisponibilidade = possuiPermissao("AlterarDisponibilidadeProdutos");
+
   const {
     catalogo,
     editandoId,
@@ -184,7 +189,7 @@ export function ListarProdutosPage({
             <span>{theme === "light" ? "Tema escuro" : "Tema claro"}</span>
           </button>
 
-          {!produtoEmEdicao && (
+          {podeEditar && !produtoEmEdicao && (
             <button
               className="sale-primary-button"
               type="button"
@@ -250,8 +255,10 @@ export function ListarProdutosPage({
             onOrdenar={catalogo.ordenarPor}
             onMudarPagina={catalogo.irParaPagina}
             onRecarregar={catalogo.recarregar}
-            onEditar={setProdutoEmEdicao}
-            onAlternarDisponibilidade={alternarDisponibilidade}
+            onEditar={podeEditar ? setProdutoEmEdicao : undefined}
+            onAlternarDisponibilidade={
+              podeAlterarDisponibilidade ? alternarDisponibilidade : undefined
+            }
           />
         </section>
       )}

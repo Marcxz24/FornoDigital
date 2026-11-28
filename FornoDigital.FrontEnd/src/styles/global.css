@@ -13,3 +13,5 @@
 @import "../shared/styles/data-grid.css";
 @import "../features/produtos/styles/produtos.css";
 @import "../features/indicadores/styles/indicadores.css";
+@import "../features/autenticacao/styles/autenticacao.css";
+@import "../features/funcionarios/styles/funcionarios.css";

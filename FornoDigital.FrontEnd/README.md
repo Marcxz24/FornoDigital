@@ -127,11 +127,13 @@ Contém o componente principal da aplicação.
 Responsabilidades:
 
 - Inicializar a estrutura principal da interface.
-- Controlar a navegação entre as páginas.
+- Exibir a verificação de sessão, o login ou a troca obrigatória de senha antes do sistema.
+- Controlar a navegação entre as páginas, abrindo somente as telas permitidas para a sessão.
 - Organizar o layout geral.
 - Gerenciar o tema visual da aplicação.
 
 A navegação atual é controlada pelo estado da aplicação e pela seleção de páginas na barra lateral.
+Após o login, cada função começa na primeira tela que pode acessar (por exemplo, Caixa em Registrar Venda e Estoquista em Listar Produtos).
 
 O tema claro/escuro é armazenado no `localStorage`, utilizando a chave `fornodigital-theme`.
 
@@ -144,6 +146,75 @@ Diretório:
 É o principal agrupamento funcional do frontend.
 
 Cada módulo possui seus próprios componentes, páginas, Hooks, tipos e estilos.
+
+#### Autenticação
+
+`src/features/autenticacao/`
+
+```text
+autenticacao/
+├── components/
+│   ├── CampoSenha.tsx          # campo de senha com Mostrar/Ocultar
+│   └── RequisitosSenha.tsx     # regras da política de senha
+├── context/
+│   ├── AuthProvider.tsx        # mantém a sessão em memória
+│   └── contextoAutenticacao.ts
+├── hooks/
+│   └── useAutenticacao.ts
+├── pages/
+│   ├── LoginPage.tsx
+│   └── AlterarSenhaPage.tsx    # troca obrigatória (primeiro acesso) e voluntária
+├── styles/
+│   └── autenticacao.css
+├── types/
+│   └── autenticacao.ts         # funções, permissões e sessão
+└── utils/
+    ├── permissoes.ts           # permissão necessária para cada tela
+    └── politicaSenha.ts        # política de senha e gerador de senha temporária
+```
+
+Responsabilidades:
+
+- Login, logout e troca da própria senha.
+- Restaurar a sessão ao recarregar a página (`GET /api/auth/me`).
+- Voltar para o login quando a API responde 401 (sessão expirada, funcionário desativado ou senha redefinida).
+- Informar as permissões da sessão (`possuiPermissao`) para esconder telas e ações não permitidas.
+
+As permissões exibidas são calculadas pela API a partir das funções da conta. Esconder um botão é apenas conveniência: **a API valida a permissão em todas as requisições**.
+
+#### Funcionários
+
+`src/features/funcionarios/`
+
+```text
+funcionarios/
+├── components/
+│   ├── AcessoFuncionarioPanel.tsx  # conta, funções e redefinição de senha
+│   ├── CampoFuncoes.tsx
+│   ├── CamposContaAcesso.tsx
+│   ├── FuncionarioForm.tsx
+│   └── ListaFuncionarios.tsx
+├── hooks/
+│   └── useFuncionariosData.ts
+├── pages/
+│   └── FuncionariosPage.tsx
+├── styles/
+│   └── funcionarios.css
+├── types/
+│   └── funcionario.ts
+└── utils/
+    ├── contaAcesso.ts
+    ├── cpf.ts
+    └── funcoes.ts
+```
+
+Responsabilidades:
+
+- Listagem paginada com busca, filtro (ativos, inativos, todos) e ordenação.
+- Cadastro e edição dos dados do funcionário, com criação opcional da conta de acesso.
+- Ativação e desativação (funcionários não são excluídos).
+- Criação de conta, alteração de funções e redefinição de senha temporária.
+- Administradores gerenciam; Gerentes apenas consultam.
 
 #### Clientes
 
@@ -360,7 +431,9 @@ Estrutura:
 ```text
 api/
 ├── httpClient.ts
+├── authApi.ts
 ├── clientesApi.ts
+├── funcionariosApi.ts
 ├── indicadoresApi.ts
 ├── produtosApi.ts
 └── vendasApi.ts
@@ -376,6 +449,7 @@ Disponibiliza funções genéricas:
 - `postJson<TRequest, TResponse>()`
 - `putJson<TRequest, TResponse>()`
 - `patchJson<TRequest, TResponse>()`
+- `postNoContent<TRequest>()`
 - `deleteRequest()`
 
 Responsabilidades:
@@ -386,12 +460,18 @@ Responsabilidades:
 - Processar respostas.
 - Identificar erros HTTP.
 - Extrair mensagens de erro do ASP.NET Core, incluindo respostas no formato `ProblemDetails` e erros de validação.
+- Enviar o cookie de sessão em todas as requisições (`credentials: "same-origin"`).
+- Avisar a aplicação quando a API responde 401 fora das rotas de autenticação, e lançar `ErroHttp` com o status da resposta.
 
-A URL base pode ser configurada por meio da variável de ambiente `VITE_API_BASE_URL`.
+Por padrão, as requisições usam a mesma origem do frontend (`/api/...`). Em desenvolvimento, o proxy do Vite repassa essas chamadas para a API. A variável `VITE_API_BASE_URL` só é necessária se a API for publicada em outro caminho da mesma origem.
 
-Caso não esteja definida, a aplicação utiliza:
+#### authApi.ts
 
-`https://localhost:7199`
+Centraliza login, logout, consulta da sessão e troca de senha.
+
+#### funcionariosApi.ts
+
+Centraliza as chamadas HTTP relacionadas aos funcionários e às contas de acesso.
 
 #### clientesApi.ts
 
@@ -509,6 +589,12 @@ O fluxo de comunicação é:
 
 Os tipos TypeScript devem permanecer alinhados aos contratos HTTP definidos pelo backend.
 
+### Sessão e segurança
+
+- A API mantém a sessão em um cookie `HttpOnly` e `SameSite=Strict` (`FornoDigital.Sessao`). O JavaScript não consegue ler o cookie, e **nenhum token ou senha é salvo no `localStorage`**.
+- Para o cookie ser aceito, o frontend e a API precisam estar na mesma origem. Em desenvolvimento isso é feito pelo proxy do Vite (`vite.config.ts`); em produção, publique o frontend e a API no mesmo domínio (por exemplo, servindo o `dist` pela própria API ou por um proxy reverso).
+- O frontend esconde telas e ações conforme as permissões da sessão, mas a autorização definitiva é sempre feita pela API.
+
 **Importante:** regras de negócio e validações definitivas devem ser aplicadas no backend. As validações do frontend servem principalmente para melhorar a experiência do usuário.
 
 ---
@@ -532,13 +618,13 @@ npm install
 
 ### Configuração da API
 
-Crie um arquivo `.env.local` na raiz do frontend:
+O frontend chama a API pelo proxy do Vite. O endereço padrão da API é `https://localhost:7199`. Para usar outro endereço, crie um arquivo `.env.local` na raiz do frontend:
 
 ```env
-VITE_API_BASE_URL=https://localhost:7199
+VITE_API_PROXY_TARGET=https://localhost:7199
 ```
 
-A variável define o endereço utilizado pelo cliente HTTP.
+Não defina `VITE_API_BASE_URL` apontando para outra origem (por exemplo, `https://localhost:7199`): o cookie de sessão não seria enviado e o login não funcionaria.
 
 Não coloque senhas, chaves privadas ou segredos em variáveis com prefixo `VITE_`, pois elas são disponibilizadas ao código executado no navegador.
 
@@ -551,6 +637,8 @@ npm run dev
 O Vite apresentará no terminal o endereço local da aplicação, normalmente:
 
 `http://localhost:5173`
+
+A API precisa estar em execução. No primeiro acesso, entre com o administrador inicial configurado no backend (User Secrets); a troca da senha temporária será exigida.
 
 ### Outros comandos
 

@@ -22,8 +22,10 @@ interface ListaClientesProps {
   onBuscaChange: (termo: string) => void;
   onOrdenar: (campo: OrdenacaoCliente) => void;
   onMudarPagina: (pagina: number) => void;
-  onEditar: (cliente: Cliente) => void;
-  onExcluir: (cliente: Cliente) => void;
+  /** Ausente quando a sessão não pode editar clientes. */
+  onEditar?: (cliente: Cliente) => void;
+  /** Ausente quando a sessão não pode excluir clientes. */
+  onExcluir?: (cliente: Cliente) => void;
   onRecarregar: () => void;
 }
 
@@ -69,6 +71,8 @@ export function ListaClientes({
   onExcluir,
   onRecarregar,
 }: ListaClientesProps) {
+  const possuiAcoes = Boolean(onEditar || onExcluir);
+
   /**
    * Escolhe o conteúdo principal conforme o estado da consulta.
    * Durante novas consultas, a grid anterior continua visível e esmaecida.
@@ -124,9 +128,11 @@ export function ListaClientes({
                 ordenacao={ordenacao}
                 onOrdenar={onOrdenar}
               />
-              <th scope="col" className="data-grid-actions-column">
-                Ações
-              </th>
+              {possuiAcoes && (
+                <th scope="col" className="data-grid-actions-column">
+                  Ações
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -151,38 +157,44 @@ export function ListaClientes({
                 <td className="data-grid-cell-nowrap">
                   {formatarLocalizacao(cliente)}
                 </td>
-                <td className="data-grid-actions-column">
-                  <div className="data-grid-actions">
-                    <button
-                      className="client-icon-button"
-                      type="button"
-                      onClick={() => onEditar(cliente)}
-                      aria-label={`Editar ${cliente.nome}`}
-                      title="Editar cliente"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
-                      </svg>
-                    </button>
+                {possuiAcoes && (
+                  <td className="data-grid-actions-column">
+                    <div className="data-grid-actions">
+                      {onEditar && (
+                        <button
+                          className="client-icon-button"
+                          type="button"
+                          onClick={() => onEditar(cliente)}
+                          aria-label={`Editar ${cliente.nome}`}
+                          title="Editar cliente"
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
+                          </svg>
+                        </button>
+                      )}
 
-                    <button
-                      className="client-icon-button client-icon-button-danger"
-                      type="button"
-                      onClick={() => onExcluir(cliente)}
-                      disabled={excluindoId === cliente.id}
-                      aria-label={`Excluir ${cliente.nome}`}
-                      title={
-                        excluindoId === cliente.id
-                          ? "Excluindo cliente"
-                          : "Excluir cliente"
-                      }
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-                      </svg>
-                    </button>
-                  </div>
-                </td>
+                      {onExcluir && (
+                        <button
+                          className="client-icon-button client-icon-button-danger"
+                          type="button"
+                          onClick={() => onExcluir(cliente)}
+                          disabled={excluindoId === cliente.id}
+                          aria-label={`Excluir ${cliente.nome}`}
+                          title={
+                            excluindoId === cliente.id
+                              ? "Excluindo cliente"
+                              : "Excluir cliente"
+                          }
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

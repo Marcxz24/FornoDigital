@@ -5,8 +5,13 @@
  * pela aplicação através do Vite.
  */
 interface ImportMetaEnv {
-  /** A URL base para comunicação com a API backend do sistema (opcional). */
+  /**
+   * URL base da API (opcional). Deixe vazia para usar a mesma origem do frontend,
+   * como no proxy do Vite em desenvolvimento; necessária para o cookie de sessão.
+   */
   readonly VITE_API_BASE_URL?: string;
+  /** Endereço da API usado pelo proxy de desenvolvimento do Vite (padrão: https://localhost:7199). */
+  readonly VITE_API_PROXY_TARGET?: string;
 }
 
 /**

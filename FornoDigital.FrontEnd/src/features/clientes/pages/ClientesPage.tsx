@@ -3,6 +3,7 @@ import type { Cliente, ClienteRequest } from "../types/cliente";
 import { useClientesData } from "../hooks/useClientesData";
 import { ClienteForm } from "../components/ClienteForm";
 import { ListaClientes } from "../components/ListaClientes";
+import { useAutenticacao } from "../../autenticacao/hooks/useAutenticacao";
 import {
   confirmarAcao,
   notificar,
@@ -22,6 +23,10 @@ export function ClientesPage({
   paginaAtiva,
   onNavigate,
 }: ClientesPageProps) {
+  const { possuiPermissao } = useAutenticacao();
+  const podeEditar = possuiPermissao("EditarClientes");
+  const podeExcluir = possuiPermissao("ExcluirClientes");
+
   const {
     lista,
     salvando,
@@ -150,7 +155,7 @@ export function ClientesPage({
           </p>
         </div>
 
-        {paginaAtiva === "listar-clientes" && modoFormulario === "fechado" && (
+        {podeEditar && paginaAtiva === "listar-clientes" && modoFormulario === "fechado" && (
           <button
             className="client-primary-button"
             type="button"
@@ -214,8 +219,8 @@ export function ClientesPage({
           onBuscaChange={lista.alterarBusca}
           onOrdenar={lista.ordenarPor}
           onMudarPagina={lista.irParaPagina}
-          onEditar={abrirEdicao}
-          onExcluir={solicitarExclusao}
+          onEditar={podeEditar ? abrirEdicao : undefined}
+          onExcluir={podeExcluir ? solicitarExclusao : undefined}
           onRecarregar={lista.recarregar}
         />
       )}

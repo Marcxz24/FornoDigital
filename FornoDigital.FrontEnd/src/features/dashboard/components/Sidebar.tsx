@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { useAutenticacao } from "../../autenticacao/hooks/useAutenticacao";
+import { confirmarAcao, notificar } from "../../../shared/utils/notificacoes";
 
 export type AppPage =
   | "dashboard"
@@ -8,11 +10,19 @@ export type AppPage =
   | "listar-clientes"
   | "cadastrar-produto"
   | "listar-produtos"
-  | "indicadores";
+  | "indicadores"
+  | "cadastrar-funcionario"
+  | "listar-funcionarios"
+  | "alterar-senha";
 
 interface SidebarProps {
   paginaAtiva: AppPage;
   onNavigate: (pagina: AppPage) => void;
+  /**
+   * Informa se a sessão pode abrir a tela. Itens sem permissão não são exibidos;
+   * a API continua validando cada ação.
+   */
+  podeAcessar: (pagina: AppPage) => boolean;
 }
 
 interface NavigationChild {
@@ -133,16 +143,99 @@ const navigationItems: NavigationItem[] = [
       },
     ],
   },
+  {
+    label: "Funcionários",
+    href: "#employees",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+        <circle cx="12" cy="10" r="3" />
+        <path d="M7.5 17.5a4.5 4.5 0 0 1 9 0" />
+      </svg>
+    ),
+    active: false,
+    children: [
+      {
+        label: "Cadastrar Funcionário",
+        href: "#employees-register",
+        page: "cadastrar-funcionario",
+      },
+      {
+        label: "Listar Funcionários",
+        href: "#employees-list",
+        page: "listar-funcionarios",
+      },
+    ],
+  },
 ];
+
+/**
+ * Filtra a navegação mantendo somente as telas que a sessão pode abrir.
+ * Grupos sem nenhum subitem permitido são removidos.
+ */
+function filtrarNavegacao(
+  itens: NavigationItem[],
+  podeAcessar: (pagina: AppPage) => boolean,
+): NavigationItem[] {
+  return itens.flatMap((item) => {
+    if (item.children) {
+      const filhos = item.children.filter((child) => podeAcessar(child.page));
+
+      return filhos.length > 0 ? [{ ...item, children: filhos }] : [];
+    }
+
+    return item.page === undefined || podeAcessar(item.page) ? [item] : [];
+  });
+}
+
+/**
+ * Retorna as iniciais (até duas letras) exibidas no rodapé.
+ */
+function obterIniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+
+  if (partes.length === 0) {
+    return "FD";
+  }
+
+  const primeira = partes[0][0];
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
+
+  return `${primeira}${ultima}`.toLocaleUpperCase("pt-BR");
+}
 
 /**
  * Renderiza a navegação e controla a expansão dos grupos.
  * Os grupos começam recolhidos; clicar no título mostra ou esconde os subitens.
+ * Exibe somente as telas permitidas e, no rodapé, a pessoa autenticada,
+ * a troca de senha e a saída do sistema.
  */
-export function Sidebar({ paginaAtiva, onNavigate }: SidebarProps) {
+export function Sidebar({ paginaAtiva, onNavigate, podeAcessar }: SidebarProps) {
+  const { sessao, sair } = useAutenticacao();
   const [gruposAbertos, setGruposAbertos] = useState<Record<string, boolean>>(
     {},
   );
+  const itensPermitidos = filtrarNavegacao(navigationItems, podeAcessar);
+
+  /**
+   * Confirma e encerra a sessão.
+   */
+  async function solicitarSaida() {
+    const confirmou = await confirmarAcao(
+      "Sair do sistema?",
+      "A sessão será encerrada neste navegador.",
+    );
+
+    if (!confirmou) {
+      return;
+    }
+
+    try {
+      await sair();
+    } catch {
+      void notificar("warning", "Sessão encerrada neste navegador.");
+    }
+  }
 
   return (
     <aside className="sidebar" aria-label="Navegação principal">
@@ -157,7 +250,7 @@ export function Sidebar({ paginaAtiva, onNavigate }: SidebarProps) {
       </a>
 
       <nav className="sidebar-nav" aria-label="Seções do sistema">
-        {navigationItems.map((item) => {
+        {itensPermitidos.map((item) => {
           const paginaFilhaAtiva =
             item.children?.some((child) => child.page === paginaAtiva) ?? false;
 
@@ -247,11 +340,50 @@ export function Sidebar({ paginaAtiva, onNavigate }: SidebarProps) {
         })}
       </nav>
 
+      <nav className="sidebar-session" aria-label="Sessão">
+        <a
+          className={`sidebar-link${paginaAtiva === "alterar-senha" ? " sidebar-link-active" : ""}`}
+          href="#change-password"
+          aria-current={paginaAtiva === "alterar-senha" ? "page" : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate("alterar-senha");
+          }}
+        >
+          <span className="sidebar-link-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10.5" width="14" height="10" rx="2" />
+              <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2" />
+            </svg>
+          </span>
+          <span className="sidebar-link-label">Alterar senha</span>
+        </a>
+
+        <button
+          className="sidebar-link sidebar-group-toggle"
+          type="button"
+          onClick={() => void solicitarSaida()}
+        >
+          <span className="sidebar-link-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+              <path d="M10 16l-4-4 4-4M6 12h10" />
+            </svg>
+          </span>
+          <span className="sidebar-link-label">Sair</span>
+        </button>
+      </nav>
+
       <div className="sidebar-footer">
         <span className="sidebar-footer-mark" aria-hidden="true">
-          FD
+          {obterIniciais(sessao?.nome ?? "")}
         </span>
-        <span className="sidebar-footer-label">Painel da padaria</span>
+        <span className="sidebar-footer-label sidebar-user">
+          <span className="sidebar-user-name">{sessao?.nome ?? "Forno Digital"}</span>
+          <span className="sidebar-user-role">
+            {sessao?.funcoes.join(", ") || "Painel da padaria"}
+          </span>
+        </span>
       </div>
     </aside>
   );
