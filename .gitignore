@@ -75,3 +75,8 @@ dist/
 build/
 coverage/
 .npm/
+
+# ==========================================
+# Pasta de Alteração do Claude
+# ==========================================
+Claude outputs/
