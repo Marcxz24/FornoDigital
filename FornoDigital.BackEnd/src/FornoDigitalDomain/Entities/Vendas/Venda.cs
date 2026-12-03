@@ -42,8 +42,52 @@ namespace FornoDigitalDomain.Entities.Vendas
 
         /// <summary>
         /// Obtém o valor monetário total concedido como desconto sobre o subtotal da venda.
+        /// É a soma do desconto do cupom, do resgate de pontos e do desconto manual.
+        /// Os preços de oferta não entram aqui: eles já reduzem o preço de cada item.
         /// </summary>
         public decimal Desconto { get; private set; }
+
+        /// <summary>
+        /// Parte do desconto concedida pelo cupom.
+        /// </summary>
+        public decimal DescontoCupom { get; private set; }
+
+        /// <summary>
+        /// Parte do desconto paga com pontos de fidelidade.
+        /// </summary>
+        public decimal DescontoPontos { get; private set; }
+
+        /// <summary>
+        /// Parte do desconto informada manualmente no caixa.
+        /// Calculada a partir das demais para manter compatibilidade com as vendas antigas.
+        /// </summary>
+        public decimal DescontoManual => Desconto - DescontoCupom - DescontoPontos;
+
+        /// <summary>
+        /// Economia obtida com as ofertas do dia (diferença entre o preço original e o praticado nos itens).
+        /// </summary>
+        public decimal DescontoOfertas => _itens.Sum(item => item.DescontoOferta);
+
+        /// <summary>
+        /// Código do cupom usado na venda, preservado para o histórico.
+        /// </summary>
+        public string? CodigoCupom { get; private set; }
+
+        /// <summary>
+        /// Pontos de fidelidade resgatados na venda.
+        /// </summary>
+        public int PontosResgatados { get; private set; }
+
+        /// <summary>
+        /// Pontos de fidelidade ganhos na venda.
+        /// </summary>
+        public int PontosGanhos { get; private set; }
+
+        /// <summary>
+        /// Chave enviada pelo frontend para evitar que a mesma venda seja registrada duas vezes
+        /// quando a requisição é repetida por falha de comunicação.
+        /// </summary>
+        public Guid? ChaveIdempotencia { get; private set; }
 
         /// <summary>
         /// Valor final da venda, armazenado e recalculado ao adicionar itens
@@ -94,7 +138,95 @@ namespace FornoDigitalDomain.Entities.Vendas
         }
 
         /// <summary>
+        /// Define a chave de idempotência da venda.
+        /// </summary>
+        public void DefinirChaveIdempotencia(Guid chave)
+        {
+            if (chave == Guid.Empty)
+            {
+                throw new ArgumentException("A chave de idempotência não pode ser vazia.", nameof(chave));
+            }
+
+            ChaveIdempotencia = chave;
+        }
+
+        /// <summary>
+        /// Aplica os descontos da venda identificando a origem de cada um.
+        /// Deve ser chamado depois de adicionar todos os itens.
+        /// </summary>
+        /// <param name="descontoCupom">Desconto do cupom.</param>
+        /// <param name="codigoCupom">Código do cupom, quando houver.</param>
+        /// <param name="descontoManual">Desconto manual informado no caixa.</param>
+        /// <param name="descontoPontos">Desconto pago com pontos.</param>
+        /// <param name="pontosResgatados">Pontos usados no resgate.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Valores negativos, com mais de duas casas ou acima do subtotal.</exception>
+        public void AplicarDescontos(
+            decimal descontoCupom,
+            string? codigoCupom,
+            decimal descontoManual,
+            decimal descontoPontos,
+            int pontosResgatados)
+        {
+            ValidarParteDesconto(descontoCupom, nameof(descontoCupom));
+            ValidarParteDesconto(descontoManual, nameof(descontoManual));
+            ValidarParteDesconto(descontoPontos, nameof(descontoPontos));
+
+            if (pontosResgatados < 0 || (pontosResgatados == 0) != (descontoPontos == 0))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(pontosResgatados),
+                    "Os pontos resgatados não correspondem ao desconto em pontos.");
+            }
+
+            if ((descontoCupom > 0) != !string.IsNullOrWhiteSpace(codigoCupom))
+            {
+                throw new ArgumentException(
+                    "O código do cupom deve ser informado junto com o desconto do cupom.",
+                    nameof(codigoCupom));
+            }
+
+            AplicarDesconto(descontoCupom + descontoManual + descontoPontos);
+
+            DescontoCupom = descontoCupom;
+            DescontoPontos = descontoPontos;
+            CodigoCupom = descontoCupom > 0 ? codigoCupom : null;
+            PontosResgatados = pontosResgatados;
+        }
+
+        /// <summary>
+        /// Registra os pontos de fidelidade ganhos na venda.
+        /// </summary>
+        public void RegistrarPontosGanhos(int pontos)
+        {
+            if (pontos < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pontos), "Os pontos ganhos não podem ser negativos.");
+            }
+
+            if (pontos > 0 && ClienteId is null)
+            {
+                throw new InvalidOperationException("Vendas sem cliente identificado não acumulam pontos.");
+            }
+
+            PontosGanhos = pontos;
+        }
+
+        private static void ValidarParteDesconto(decimal valor, string parametro)
+        {
+            if (valor < 0)
+            {
+                throw new ArgumentOutOfRangeException(parametro, "O desconto não pode ser negativo.");
+            }
+
+            if (valor != decimal.Round(valor, 2))
+            {
+                throw new ArgumentOutOfRangeException(parametro, "O desconto deve ter no máximo duas casas decimais.");
+            }
+        }
+
+        /// <summary>
         /// Define o desconto total da venda.
+        /// Mantido para compatibilidade: o valor é tratado como desconto manual.
         /// </summary>
         public void AplicarDesconto(decimal desconto)
         {

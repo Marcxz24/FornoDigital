@@ -5,4 +5,7 @@
     <Project Path="src/FornoDigitalDomain/FornoDigitalDomain.csproj" />
     <Project Path="src/FornoDigitalInfrastructure/FornoDigitalInfrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FornoDigital.Tests/FornoDigital.Tests.csproj" />
+  </Folder>
 </Solution>

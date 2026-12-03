@@ -42,6 +42,30 @@ namespace FornoDigitalApi.Autorizacao
         /// <summary>Tornar produtos disponíveis ou indisponíveis para venda.</summary>
         public const string AlterarDisponibilidadeProdutos = "AlterarDisponibilidadeProdutos";
 
+        /// <summary>Consultar entregas e a entrega de uma venda.</summary>
+        public const string ConsultarEntregas = "ConsultarEntregas";
+
+        /// <summary>Atribuir entregador e alterar o status das entregas.</summary>
+        public const string AtualizarEntregas = "AtualizarEntregas";
+
+        /// <summary>Cadastrar, editar, ativar e desativar entregadores.</summary>
+        public const string GerenciarEntregadores = "GerenciarEntregadores";
+
+        /// <summary>Consultar saldo e extrato de pontos dos clientes.</summary>
+        public const string ConsultarFidelidade = "ConsultarFidelidade";
+
+        /// <summary>Ajustar manualmente os pontos de um cliente (com justificativa).</summary>
+        public const string AjustarPontos = "AjustarPontos";
+
+        /// <summary>Consultar as ofertas do dia.</summary>
+        public const string ConsultarOfertas = "ConsultarOfertas";
+
+        /// <summary>Cadastrar, editar e cancelar ofertas do dia.</summary>
+        public const string GerenciarOfertas = "GerenciarOfertas";
+
+        /// <summary>Consultar, cadastrar, editar, ativar e desativar cupons e ver o histórico de uso.</summary>
+        public const string GerenciarCupons = "GerenciarCupons";
+
         /// <summary>
         /// Funções que atendem cada política.
         /// </summary>
@@ -63,7 +87,21 @@ namespace FornoDigitalApi.Autorizacao
                     FuncoesAcesso.Estoquista
                 ],
                 [EditarProdutos] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente, FuncoesAcesso.Estoquista],
-                [AlterarDisponibilidadeProdutos] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente]
+                [AlterarDisponibilidadeProdutos] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente],
+                [ConsultarEntregas] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente, FuncoesAcesso.Caixa],
+                [AtualizarEntregas] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente, FuncoesAcesso.Caixa],
+                [GerenciarEntregadores] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente],
+                [ConsultarFidelidade] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente, FuncoesAcesso.Caixa],
+                [AjustarPontos] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente],
+                [ConsultarOfertas] =
+                [
+                    FuncoesAcesso.Administrador,
+                    FuncoesAcesso.Gerente,
+                    FuncoesAcesso.Caixa,
+                    FuncoesAcesso.Estoquista
+                ],
+                [GerenciarOfertas] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente],
+                [GerenciarCupons] = [FuncoesAcesso.Administrador, FuncoesAcesso.Gerente]
             };
 
         /// <summary>

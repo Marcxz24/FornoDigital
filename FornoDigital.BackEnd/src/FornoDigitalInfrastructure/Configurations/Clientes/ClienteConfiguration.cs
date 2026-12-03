@@ -2,6 +2,7 @@
 using FornoDigitalDomain.Entities.Clientes;
 using FornoDigitalInfrastructure.Configurations.Converters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;
 using System.Collections.Generic;
@@ -83,6 +84,13 @@ namespace FornoDigitalInfrastructure.Configurations.Clientes
                 .HasColumnName("Estado")
                 .HasMaxLength(2)
                 .IsRequired(false);
+
+            // Configuração da coluna de saldo de pontos de fidelidade.
+            // O valor só é alterado pelo repositório de movimentações; o Update do cliente não grava esta coluna.
+            builder.Property(cliente => cliente.SaldoPontos)
+                .HasColumnName("Saldo_Pontos")
+                .IsRequired()
+                .Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
 
             // Configuração da coluna de auditoria para data de criação (obrigatória).
             builder.Property(cliente => cliente.DataCriacao)

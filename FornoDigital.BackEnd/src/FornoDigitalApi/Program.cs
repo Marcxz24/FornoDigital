@@ -7,6 +7,27 @@ using FornoDigitalApplication.Clientes.EditarCliente;
 using FornoDigitalApplication.Clientes.ExcluirCliente;
 using FornoDigitalApplication.Clientes.ListarCliente;
 using FornoDigitalApplication.Clientes.ListarClientesPaginado;
+using FornoDigitalApplication.Common.Transacoes;
+using FornoDigitalApplication.Cupons.AlterarStatusCupom;
+using FornoDigitalApplication.Cupons.CadastrarCupom;
+using FornoDigitalApplication.Cupons.Comum;
+using FornoDigitalApplication.Cupons.EditarCupom;
+using FornoDigitalApplication.Cupons.ListarCuponsPaginado;
+using FornoDigitalApplication.Cupons.ListarUtilizacoesCupom;
+using FornoDigitalApplication.Entregadores.AlterarStatusEntregador;
+using FornoDigitalApplication.Entregadores.CadastrarEntregador;
+using FornoDigitalApplication.Entregadores.EditarEntregador;
+using FornoDigitalApplication.Entregadores.ListarEntregadores;
+using FornoDigitalApplication.Entregas.AtribuirEntregador;
+using FornoDigitalApplication.Entregas.AtualizarStatusEntrega;
+using FornoDigitalApplication.Entregas.Comum;
+using FornoDigitalApplication.Entregas.ListarEntregasPaginado;
+using FornoDigitalApplication.Entregas.ObterEntregaDaVenda;
+using FornoDigitalApplication.Entregas.ObterResumoEntregas;
+using FornoDigitalApplication.Fidelidade.AjustarPontos;
+using FornoDigitalApplication.Fidelidade.Comum;
+using FornoDigitalApplication.Fidelidade.ListarClientesFidelidade;
+using FornoDigitalApplication.Fidelidade.ObterExtratoFidelidade;
 using FornoDigitalApplication.Funcionarios.AlterarStatusFuncionario;
 using FornoDigitalApplication.Funcionarios.CadastrarFuncionario;
 using FornoDigitalApplication.Funcionarios.Comum;
@@ -16,25 +37,43 @@ using FornoDigitalApplication.Funcionarios.EditarFuncionario;
 using FornoDigitalApplication.Funcionarios.ListarFuncionariosPaginado;
 using FornoDigitalApplication.Funcionarios.ObterFuncionario;
 using FornoDigitalApplication.Funcionarios.RedefinirSenhaFuncionario;
+using FornoDigitalApplication.Ofertas.CadastrarOferta;
+using FornoDigitalApplication.Ofertas.CancelarOferta;
+using FornoDigitalApplication.Ofertas.Comum;
+using FornoDigitalApplication.Ofertas.EditarOferta;
+using FornoDigitalApplication.Ofertas.ListarOfertasPaginado;
+using FornoDigitalApplication.Ofertas.ListarOfertasVigentes;
 using FornoDigitalApplication.Produtos.AlterarDisponibilidadeProduto;
 using FornoDigitalApplication.Produtos.CadastrarProduto;
 using FornoDigitalApplication.Produtos.EditarProduto;
 using FornoDigitalApplication.Produtos.ListarProdutos;
 using FornoDigitalApplication.Produtos.ListarProdutosPaginado;
 using FornoDigitalApplication.Produtos.RemoverCodigoBarrasProduto;
+using FornoDigitalApplication.Vendas.CalcularVenda;
 using FornoDigitalApplication.Vendas.ListarVendas;
 using FornoDigitalApplication.Vendas.ObterVenda;
 using FornoDigitalApplication.Vendas.ObterIndicadoresVendas;
+using FornoDigitalApplication.Vendas.Precificacao;
 using FornoDigitalApplication.Vendas.RegistrarVenda;
+using FornoDigitalDomain.Entities.Fidelidade;
 using FornoDigitalDomain.Repositories.Clientes;
+using FornoDigitalDomain.Repositories.Cupons;
+using FornoDigitalDomain.Repositories.Entregas;
+using FornoDigitalDomain.Repositories.Fidelidade;
 using FornoDigitalDomain.Repositories.Funcionarios;
+using FornoDigitalDomain.Repositories.Ofertas;
 using FornoDigitalDomain.Repositories.Produtos;
 using FornoDigitalDomain.Repositories.Vendas;
 using FornoDigitalInfrastructure.Data;
 using FornoDigitalInfrastructure.Data.Interceptadores;
+using FornoDigitalInfrastructure.Data.Transacoes;
 using FornoDigitalInfrastructure.Identidade;
 using FornoDigitalInfrastructure.Repositories.Clientes;
+using FornoDigitalInfrastructure.Repositories.Cupons;
+using FornoDigitalInfrastructure.Repositories.Entregas;
+using FornoDigitalInfrastructure.Repositories.Fidelidade;
 using FornoDigitalInfrastructure.Repositories.Funcionarios;
+using FornoDigitalInfrastructure.Repositories.Ofertas;
 using FornoDigitalInfrastructure.Repositories.Produtos;
 using FornoDigitalInfrastructure.Repositories.Vendas;
 // Importa os recursos do Entity Framework Core.
@@ -101,6 +140,8 @@ builder.Services.AddScoped<ListarProdutosPaginadoHandler>();
 
 // -- Representa todos os serviços relacionados à entidade Venda
 builder.Services.AddScoped<IVendaRepository, VendaRepository>();
+builder.Services.AddScoped<ServicoPrecificacaoVenda>();
+builder.Services.AddScoped<CalcularVendaHandler>();
 builder.Services.AddScoped<RegistrarVendaHandler>();
 builder.Services.AddScoped<ObterVendaHandler>();
 builder.Services.AddScoped<ListarVendasHandler>();
@@ -119,6 +160,51 @@ builder.Services.AddScoped<AlterarStatusFuncionarioHandler>();
 builder.Services.AddScoped<CriarContaFuncionarioHandler>();
 builder.Services.AddScoped<DefinirFuncoesFuncionarioHandler>();
 builder.Services.AddScoped<RedefinirSenhaFuncionarioHandler>();
+
+// -- Serviços compartilhados: relógio (UTC), transações e regras do programa de fidelidade.
+// Para mudar a pontuação ou o resgate, altere PoliticaFidelidade.Padrao no domínio.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(PoliticaFidelidade.Padrao);
+builder.Services.AddScoped<IUnidadeDeTrabalho, UnidadeDeTrabalho>();
+
+// -- Entregas e entregadores.
+builder.Services.AddScoped<IEntregaRepository, EntregaRepository>();
+builder.Services.AddScoped<IEntregadorRepository, EntregadorRepository>();
+builder.Services.AddScoped<IEntregaConsultaRepository, EntregaConsultaRepository>();
+builder.Services.AddScoped<ListarEntregasPaginadoHandler>();
+builder.Services.AddScoped<ObterResumoEntregasHandler>();
+builder.Services.AddScoped<ObterEntregaDaVendaHandler>();
+builder.Services.AddScoped<AtualizarStatusEntregaHandler>();
+builder.Services.AddScoped<AtribuirEntregadorHandler>();
+builder.Services.AddScoped<ListarEntregadoresHandler>();
+builder.Services.AddScoped<CadastrarEntregadorHandler>();
+builder.Services.AddScoped<EditarEntregadorHandler>();
+builder.Services.AddScoped<AlterarStatusEntregadorHandler>();
+
+// -- Programa de fidelidade.
+builder.Services.AddScoped<IMovimentacaoPontosRepository, MovimentacaoPontosRepository>();
+builder.Services.AddScoped<IFidelidadeConsultaRepository, FidelidadeConsultaRepository>();
+builder.Services.AddScoped<ListarClientesFidelidadeHandler>();
+builder.Services.AddScoped<ObterExtratoFidelidadeHandler>();
+builder.Services.AddScoped<AjustarPontosHandler>();
+
+// -- Ofertas do dia.
+builder.Services.AddScoped<IOfertaRepository, OfertaRepository>();
+builder.Services.AddScoped<IOfertaConsultaRepository, OfertaConsultaRepository>();
+builder.Services.AddScoped<ListarOfertasPaginadoHandler>();
+builder.Services.AddScoped<ListarOfertasVigentesHandler>();
+builder.Services.AddScoped<CadastrarOfertaHandler>();
+builder.Services.AddScoped<EditarOfertaHandler>();
+builder.Services.AddScoped<CancelarOfertaHandler>();
+
+// -- Cupons de desconto.
+builder.Services.AddScoped<ICupomRepository, CupomRepository>();
+builder.Services.AddScoped<ICupomConsultaRepository, CupomConsultaRepository>();
+builder.Services.AddScoped<ListarCuponsPaginadoHandler>();
+builder.Services.AddScoped<ListarUtilizacoesCupomHandler>();
+builder.Services.AddScoped<CadastrarCupomHandler>();
+builder.Services.AddScoped<EditarCupomHandler>();
+builder.Services.AddScoped<AlterarStatusCupomHandler>();
 
 // Cors (Cross-Origin Resource Sharing) é uma política de segurança que permite ou restringe recursos em uma página web sendo solicitados de outro domínio fora do domínio do qual o recurso foi servido. Aqui, estamos configurando uma política CORS para permitir que o frontend local (em http://localhost:5173) acesse a API sem restrições de cabeçalhos ou métodos HTTP.
 // Com o proxy do Vite, o frontend chama a API pela mesma origem e o cookie de sessão não depende de CORS.

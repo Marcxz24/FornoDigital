@@ -1,10 +1,18 @@
 ﻿using FornoDigitalDomain.Entities.Clientes;
+using FornoDigitalDomain.Entities.Cupons;
+using FornoDigitalDomain.Entities.Entregas;
+using FornoDigitalDomain.Entities.Fidelidade;
 using FornoDigitalDomain.Entities.Funcionarios;
+using FornoDigitalDomain.Entities.Ofertas;
 using FornoDigitalDomain.Entities.Produtos;
 using FornoDigitalDomain.Entities.Vendas;
 using FornoDigitalInfrastructure.Configurations.Clientes;
+using FornoDigitalInfrastructure.Configurations.Cupons;
+using FornoDigitalInfrastructure.Configurations.Entregas;
+using FornoDigitalInfrastructure.Configurations.Fidelidade;
 using FornoDigitalInfrastructure.Configurations.Funcionarios;
 using FornoDigitalInfrastructure.Configurations.Identidade;
+using FornoDigitalInfrastructure.Configurations.Ofertas;
 using FornoDigitalInfrastructure.Configurations.Produtos;
 using FornoDigitalInfrastructure.Configurations.Vendas;
 using FornoDigitalInfrastructure.Identidade;
@@ -40,6 +48,12 @@ namespace FornoDigitalInfrastructure.Data
             modelBuilder.ApplyConfiguration(new ItemVendaConfiguration());
             modelBuilder.ApplyConfiguration(new FuncionarioConfiguration());
             modelBuilder.ApplyConfiguration(new UsuarioAplicacaoConfiguration());
+            modelBuilder.ApplyConfiguration(new EntregadorConfiguration());
+            modelBuilder.ApplyConfiguration(new EntregaConfiguration());
+            modelBuilder.ApplyConfiguration(new MovimentacaoPontosConfiguration());
+            modelBuilder.ApplyConfiguration(new OfertaConfiguration());
+            modelBuilder.ApplyConfiguration(new CupomConfiguration());
+            modelBuilder.ApplyConfiguration(new UtilizacaoCupomConfiguration());
         }
 
         /// <summary>
@@ -66,5 +80,35 @@ namespace FornoDigitalInfrastructure.Data
         /// Representa a coleção de funcionários. As contas de acesso ficam em <c>Users</c> (tabela <c>AspNetUsers</c>).
         /// </summary>
         public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
+
+        /// <summary>
+        /// Entregadores (sem acesso ao sistema).
+        /// </summary>
+        public DbSet<Entregador> Entregadores => Set<Entregador>();
+
+        /// <summary>
+        /// Entregas vinculadas às vendas.
+        /// </summary>
+        public DbSet<Entrega> Entregas => Set<Entrega>();
+
+        /// <summary>
+        /// Histórico de movimentações de pontos de fidelidade.
+        /// </summary>
+        public DbSet<MovimentacaoPontos> MovimentacoesPontos => Set<MovimentacaoPontos>();
+
+        /// <summary>
+        /// Ofertas do dia.
+        /// </summary>
+        public DbSet<Oferta> Ofertas => Set<Oferta>();
+
+        /// <summary>
+        /// Cupons de desconto.
+        /// </summary>
+        public DbSet<Cupom> Cupons => Set<Cupom>();
+
+        /// <summary>
+        /// Histórico de utilização dos cupons.
+        /// </summary>
+        public DbSet<UtilizacaoCupom> UtilizacoesCupom => Set<UtilizacaoCupom>();
     }
 }

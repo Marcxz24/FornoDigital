@@ -1,12 +1,12 @@
 ﻿using FornoDigitalApi.Autorizacao;
 using FornoDigitalApi.Contracts.Vendas;
+using FornoDigitalApplication.Vendas.CalcularVenda;
 using FornoDigitalApplication.Vendas.ListarVendas;
 using FornoDigitalApplication.Vendas.ObterVenda;
+using FornoDigitalApplication.Vendas.Precificacao;
 using FornoDigitalApplication.Vendas.RegistrarVenda;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace FornoDigitalApi.Controllers.Vendas
 {
@@ -20,42 +20,92 @@ namespace FornoDigitalApi.Controllers.Vendas
     {
         private readonly RegistrarVendaHandler _registrarVendaHandler;
 
+        private readonly CalcularVendaHandler _calcularVendaHandler;
+
         private readonly ObterVendaHandler _obterVendaHandler;
 
         private readonly ListarVendasHandler _listarVendasHandler;
 
         /// <summary>
-        /// Inicializa o controller com o caso de uso de registro de venda.
+        /// Inicializa o controller com os casos de uso de vendas.
         /// </summary>
         public VendasController(
-            RegistrarVendaHandler registrarVendaHandler, 
-            ObterVendaHandler obterVendaHandler, 
+            RegistrarVendaHandler registrarVendaHandler,
+            CalcularVendaHandler calcularVendaHandler,
+            ObterVendaHandler obterVendaHandler,
             ListarVendasHandler listarVendasHandler)
         {
             _registrarVendaHandler = registrarVendaHandler;
+            _calcularVendaHandler = calcularVendaHandler;
             _obterVendaHandler = obterVendaHandler;
             _listarVendasHandler = listarVendasHandler;
+        }
+
+        /// <summary>
+        /// Calcula a prévia da venda: ofertas do dia, cupom, desconto manual, pontos e total.
+        /// Nada é gravado.
+        /// </summary>
+        /// <remarks>
+        /// É a fonte dos valores exibidos no caixa; o registro usa o mesmo cálculo.
+        /// Cupom ou resgate inválidos não geram erro: voltam em <c>mensagemCupom</c> e <c>mensagemPontos</c>.
+        /// </remarks>
+        /// <response code="200">Valores calculados.</response>
+        /// <response code="400">Itens ou desconto manual inválidos.</response>
+        /// <response code="404">Cliente ou produto não encontrado.</response>
+        /// <response code="409">Produto indisponível.</response>
+        [HttpPost("calcular")]
+        [ProducesResponseType(typeof(PrecificacaoVenda), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        public async Task<ActionResult<PrecificacaoVenda>> Calcular(
+            [FromBody] CalcularVendaRequest request,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var resultado = await _calcularVendaHandler.CalcularAsync(
+                    new EntradaPrecificacaoVenda(
+                        request.ClienteId,
+                        request.Itens.Select(item => new ItemPedidoVenda(item.ProdutoId, item.Quantidade)).ToList(),
+                        request.CodigoCupom,
+                        request.Desconto,
+                        request.PontosResgatar),
+                    cancellationToken);
+
+                return Ok(resultado);
+            }
+            catch (Exception exception) when (exception is ArgumentException or KeyNotFoundException or InvalidOperationException)
+            {
+                return TraduzirErro(exception, "Não foi possível calcular a venda.");
+            }
         }
 
         /// <summary>
         /// Registra uma venda com seus itens e valores calculados.
         /// </summary>
         /// <remarks>
-        /// O cliente é opcional. Os preços são obtidos do cadastro dos produtos,
-        /// e o estoque é atualizado para produtos que controlam estoque.
+        /// O cliente é opcional. Preços, ofertas, cupom e pontos são recalculados pelo backend;
+        /// o estoque, a quantidade das ofertas, o uso do cupom, os pontos e a entrega são gravados
+        /// na mesma transação. Repetir a requisição com a mesma <c>chaveIdempotencia</c> devolve
+        /// a venda já registrada (200) em vez de criar outra.
         /// </remarks>
-        /// <param name="request">Cliente opcional, itens e desconto da venda.</param>
+        /// <param name="request">Cliente opcional, itens, descontos, entrega e chave de idempotência.</param>
+        /// <param name="cancellationToken">Cancelado quando o cliente HTTP abandona a requisição.</param>
         /// <response code="201">Venda registrada.</response>
+        /// <response code="200">Venda já registrada anteriormente com a mesma chave.</response>
         /// <response code="400">Dados inválidos ou desconto fora das regras.</response>
-        /// <response code="404">Cliente ou produto não encontrado.</response>
-        /// <response code="409">Produto indisponível ou estoque insuficiente.</response>
+        /// <response code="404">Cliente, produto ou entregador não encontrado.</response>
+        /// <response code="409">Produto indisponível, estoque insuficiente, cupom inválido, oferta esgotada ou pontos insuficientes.</response>
         [HttpPost("registrar")]
         [ProducesResponseType(typeof(VendaResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(VendaResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<ActionResult<VendaResponse>> Registrar(
-            [FromBody] RegistrarVendaRequest request)
+            [FromBody] RegistrarVendaRequest request,
+            CancellationToken cancellationToken)
         {
             var command = new RegistrarVendaCommand(
                 ClienteId: request.ClienteId,
@@ -65,58 +115,36 @@ namespace FornoDigitalApi.Controllers.Vendas
                         item.Quantidade))
                     .ToList(),
                 FormaPagamento: request.FormaPagamento,
-                Desconto: request.Desconto);
+                Desconto: request.Desconto,
+                CodigoCupom: request.CodigoCupom,
+                PontosResgatar: request.PontosResgatar,
+                Entrega: request.Entrega is null
+                    ? null
+                    : new DadosEntregaCommand(
+                        request.Entrega.Cep,
+                        request.Entrega.Rua,
+                        request.Entrega.Numero,
+                        request.Entrega.Complemento,
+                        request.Entrega.Bairro,
+                        request.Entrega.Cidade,
+                        request.Entrega.Referencia,
+                        request.Entrega.TelefoneContato,
+                        request.Entrega.Observacoes,
+                        request.Entrega.EntregadorId),
+                ChaveIdempotencia: request.ChaveIdempotencia);
 
             try
             {
-                var venda = await _registrarVendaHandler.RegistrarAsync(command);
+                var resultado = await _registrarVendaHandler.RegistrarAsync(command, cancellationToken);
+                var response = VendaResponse.DeVenda(resultado.Venda);
 
-                var response = new VendaResponse(
-                    Id: venda.Id,
-                    ClienteId: venda.ClienteId,
-                    Itens: venda.Itens
-                        .Select(item => new ItemVendaResponse(
-                            item.Id,
-                            item.ProdutoId,
-                            item.NomeProduto,
-                            item.Quantidade,
-                            item.PrecoUnitario,
-                            item.Subtotal))
-                        .ToList(),
-                    Subtotal: venda.Subtotal,
-                    Desconto: venda.Desconto,
-                    Total: venda.Total,
-                    FormaPagamento: venda.FormaPagamento,
-                    DataCriacao: venda.DataCriacao);
-
-                return StatusCode(StatusCodes.Status201Created, response);
+                return resultado.JaRegistrada
+                    ? Ok(response)
+                    : StatusCode(StatusCodes.Status201Created, response);
             }
-            catch (KeyNotFoundException exception)
+            catch (Exception exception) when (exception is ArgumentException or KeyNotFoundException or InvalidOperationException)
             {
-                return NotFound(new ProblemDetails
-                {
-                    Title = "Cliente ou produto não encontrado.",
-                    Detail = exception.Message,
-                    Status = StatusCodes.Status404NotFound
-                });
-            }
-            catch (ArgumentException exception)
-            {
-                return BadRequest(new ProblemDetails
-                {
-                    Title = "Dados inválidos para registrar a venda.",
-                    Detail = exception.Message,
-                    Status = StatusCodes.Status400BadRequest
-                });
-            }
-            catch (InvalidOperationException exception)
-            {
-                return Conflict(new ProblemDetails
-                {
-                    Title = "Não foi possível registrar a venda.",
-                    Detail = exception.Message,
-                    Status = StatusCodes.Status409Conflict
-                });
+                return TraduzirErro(exception, "Não foi possível registrar a venda.");
             }
         }
 
@@ -139,25 +167,7 @@ namespace FornoDigitalApi.Controllers.Vendas
                 return NotFound();
             }
 
-            var response = new VendaResponse(
-                Id: venda.Id,
-                ClienteId: venda.ClienteId,
-                Itens: venda.Itens
-                    .Select(item => new ItemVendaResponse(
-                        Id: item.Id,
-                        ProdutoId: item.ProdutoId,
-                        NomeProduto: item.NomeProduto,
-                        Quantidade: item.Quantidade,
-                        PrecoUnitario: item.PrecoUnitario,
-                        Subtotal: item.Subtotal))
-                    .ToList(),
-                Subtotal: venda.Subtotal,
-                Desconto: venda.Desconto,
-                Total: venda.Total,
-                FormaPagamento: venda.FormaPagamento,
-                DataCriacao: venda.DataCriacao);
-
-            return Ok(response);
+            return Ok(VendaResponse.DeVenda(venda));
         }
 
         /// <summary>
@@ -173,24 +183,31 @@ namespace FornoDigitalApi.Controllers.Vendas
                 new ListarVendasQuery(),
                 cancellationToken);
 
-            var response = vendas.Select(venda => new VendaResponse(
-                Id: venda.Id,
-                ClienteId: venda.ClienteId,
-                Itens: venda.Itens.Select(item => new ItemVendaResponse(
-                    Id: item.Id,
-                    ProdutoId: item.ProdutoId,
-                    NomeProduto: item.NomeProduto,
-                    Quantidade: item.Quantidade,
-                    PrecoUnitario: item.PrecoUnitario,
-                    Subtotal: item.Subtotal)).ToList(),
-                Subtotal: venda.Subtotal,
-                Desconto: venda.Desconto,
-                Total: venda.Total,
-                FormaPagamento: venda.FormaPagamento,
-                DataCriacao: venda.DataCriacao
-            )).ToList();
+            return Ok(vendas.Select(VendaResponse.DeVenda).ToList());
+        }
 
-            return Ok(response);
+        /// <summary>
+        /// Converte as exceções em 400, 404 ou 409, mantendo as mensagens dos casos de uso.
+        /// </summary>
+        private ActionResult TraduzirErro(Exception exception, string titulo)
+        {
+            var mensagem = exception is ArgumentException argumentException && argumentException.ParamName is not null
+                ? exception.Message.Replace($" (Parameter '{argumentException.ParamName}')", string.Empty)
+                : exception.Message;
+
+            var status = exception switch
+            {
+                KeyNotFoundException => StatusCodes.Status404NotFound,
+                InvalidOperationException => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status400BadRequest
+            };
+
+            return StatusCode(status, new ProblemDetails
+            {
+                Title = titulo,
+                Detail = mensagem,
+                Status = status
+            });
         }
     }
 }

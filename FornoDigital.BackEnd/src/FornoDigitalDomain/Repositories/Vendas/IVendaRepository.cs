@@ -42,5 +42,13 @@ namespace FornoDigitalDomain.Repositories.Vendas
             DateTime inicioUtc,
             DateTime fimUtc,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Obtém, com os itens, a venda registrada com a chave de idempotência informada.
+        /// Usado para devolver a mesma venda quando o registro é repetido.
+        /// </summary>
+        Task<Venda?> ObterPorChaveIdempotenciaAsync(
+            Guid chaveIdempotencia,
+            CancellationToken cancellationToken = default);
     }
 }

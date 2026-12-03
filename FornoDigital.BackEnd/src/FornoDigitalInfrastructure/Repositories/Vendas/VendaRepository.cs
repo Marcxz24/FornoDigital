@@ -69,5 +69,16 @@ namespace FornoDigitalInfrastructure.Repositories.Vendas
                 .Where(venda => venda.DataCriacao >= inicioUtc && venda.DataCriacao < fimUtc)
                 .ToListAsync(cancellationToken);
         }
+
+        /// <inheritdoc />
+        public async Task<Venda?> ObterPorChaveIdempotenciaAsync(
+            Guid chaveIdempotencia,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.Vendas
+                .Include(venda => venda.Itens)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(venda => venda.ChaveIdempotencia == chaveIdempotencia, cancellationToken);
+        }
     }
 }

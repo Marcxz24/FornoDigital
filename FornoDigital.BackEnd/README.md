@@ -33,16 +33,22 @@ FornoDigital.BackEnd/
 │
 ├── FornoDigital.BackEnd.slnx
 │
-└── src/
+├── src/
+│   │
+│   ├── FornoDigitalDomain/
+│   │
+│   ├── FornoDigitalApplication/
+│   │
+│   ├── FornoDigitalInfrastructure/
+│   │
+│   └── FornoDigitalApi/
+│
+└── tests/
     │
-    ├── FornoDigitalDomain/
-    │
-    ├── FornoDigitalApplication/
-    │
-    ├── FornoDigitalInfrastructure/
-    │
-    └── FornoDigitalApi/
+    └── FornoDigital.Tests/
 ```
+
+O projeto `tests/FornoDigital.Tests` contém os testes automatizados (xUnit) das regras de negócio.
 
 ### Responsabilidades das camadas
 
@@ -228,6 +234,28 @@ Um mesmo produto pode aparecer em diversas vendas, mas cada ocorrência deve pos
 
 Essa separação preserva o histórico da transação e evita compartilhar a mesma instância de item entre vendas diferentes.
 
+A venda guarda a origem de cada desconto (`DescontoCupom`, `DescontoPontos` e o desconto manual, calculado pela diferença), o código do cupom, os pontos resgatados e ganhos e a `ChaveIdempotencia`, que impede registrar a mesma venda duas vezes. O item guarda a oferta aplicada (`OfertaId`) e o preço de tabela no momento da venda (`PrecoOriginal`), preservando o histórico mesmo que o preço do produto mude depois.
+
+#### Entregas
+
+- `Entregas/Entrega.cs`: entrega de uma venda, com endereço e contato próprios (cópia; não altera o cadastro do cliente) e o bairro normalizado para agrupamentos. Controla as transições de status: Pendente → Em andamento → Concluída, e Pendente ou Em andamento → Cancelada (com motivo). Concluída e Cancelada são finais.
+- `Entregas/Entregador.cs`: pessoa que faz as entregas. Não possui login; é ativada ou desativada, nunca excluída.
+
+#### Fidelidade
+
+- `Fidelidade/MovimentacaoPontos.cs`: cada crédito ou débito de pontos (acúmulo na compra, resgate na compra e ajuste manual com justificativa). O histórico não é alterado nem excluído.
+- `Fidelidade/PoliticaFidelidade.cs`: regras do programa em um único lugar (pontos por real, mínimo e valor do resgate, limite do resgate por compra). Para mudar a regra, altere `PoliticaFidelidade.Padrao`.
+- `Clientes/Cliente.cs` passou a ter `SaldoPontos`, atualizado somente pela infraestrutura junto com cada movimentação.
+
+#### Ofertas
+
+- `Ofertas/Oferta.cs`: preço promocional de um produto em um período, com limite total e limite por cliente opcionais. Calcula a situação (Agendada, Ativa, Esgotada, Encerrada, Cancelada) e quantas unidades do pedido recebem o preço promocional.
+
+#### Cupons
+
+- `Cupons/Cupom.cs`: código único (gravado em maiúsculas), desconto em valor fixo ou percentual (com desconto máximo opcional), compra mínima, validade e limites total e por cliente. Valida o uso e calcula o desconto.
+- `Cupons/UtilizacaoCupom.cs`: histórico de cada uso do cupom em uma venda.
+
 ### 3.3. Enums
 
 Contém enumerações utilizadas pelo domínio.
@@ -240,6 +268,14 @@ Contém enumerações utilizadas pelo domínio.
 
 - `FormaPagamento.cs`: representa as formas de pagamento disponíveis.
 - `StatusVenda.cs`: representa os estados possíveis de uma venda.
+
+#### Entregas, fidelidade, ofertas e cupons
+
+- `StatusEntrega.cs`: Pendente (1), Em andamento (2), Concluída (3), Cancelada (4).
+- `TipoMovimentacaoPontos.cs`: Acúmulo (1), Resgate (2), Ajuste manual (3). Os valores Estorno (4) e Expiração (5) estão reservados e ainda não são usados.
+- `SituacaoOferta.cs`: Agendada (1), Ativa (2), Encerrada (3), Cancelada (4), Esgotada (5).
+- `TipoDescontoCupom.cs`: Valor fixo (1), Percentual (2).
+- `SituacaoCupom.cs`: Ativo (1), Agendado (2), Expirado (3), Esgotado (4), Inativo (5).
 
 O uso de enums evita a utilização de valores arbitrários para informações que possuem opções previamente definidas.
 
@@ -255,6 +291,10 @@ Exemplos:
 - `IFuncionarioRepository`
 - `IProdutoRepository`
 - `IVendaRepository`
+- `IEntregaRepository` e `IEntregadorRepository`
+- `IMovimentacaoPontosRepository`
+- `IOfertaRepository`
+- `ICupomRepository`
 
 As interfaces não devem conter detalhes de EF Core ou SQLite.
 
@@ -412,6 +452,41 @@ A Application não precisa conhecer como o repositório realiza a persistência.
 | ObterVenda | Consulta de uma venda específica |
 | ListarVendas | Consulta e listagem de vendas |
 | ObterIndicadoresVendas | Indicadores e gráficos de vendas por período |
+| CalcularVenda | Prévia dos valores da venda (ofertas, cupom, desconto manual, pontos e total), sem gravar |
+
+`Vendas/Precificacao/ServicoPrecificacaoVenda.cs` concentra o cálculo da venda e é usado tanto pela prévia (`CalcularVenda`) quanto pelo registro (`RegistrarVenda`). Assim, o valor exibido no caixa e o valor gravado seguem exatamente a mesma regra, e o frontend não calcula preços.
+
+#### Entregas e entregadores
+
+| Caso de uso | Responsabilidade |
+|---|---|
+| ListarEntregasPaginado | Listagem com busca, filtros (status, bairro, entregador, cliente, período) e ordenação |
+| ObterResumoEntregas | Quantidade de entregas por bairro e por entregador, por status |
+| ObterEntregaDaVenda | Entrega vinculada a uma venda |
+| AtualizarStatusEntrega | Iniciar, concluir ou cancelar (com motivo) |
+| AtribuirEntregador | Definir ou trocar o entregador |
+| CadastrarEntregador, EditarEntregador, AlterarStatusEntregador, ListarEntregadores | Cadastro de entregadores |
+
+#### Fidelidade
+
+| Caso de uso | Responsabilidade |
+|---|---|
+| ListarClientesFidelidade | Clientes com saldo de pontos, paginado |
+| ObterExtratoFidelidade | Saldo e movimentações do cliente |
+| AjustarPontos | Crédito ou débito manual com justificativa |
+
+#### Ofertas e cupons
+
+| Caso de uso | Responsabilidade |
+|---|---|
+| CadastrarOferta, EditarOferta, CancelarOferta | Gestão das ofertas do dia |
+| ListarOfertasPaginado, ListarOfertasVigentes | Consulta das ofertas (todas ou somente as ativas) |
+| CadastrarCupom, EditarCupom, AlterarStatusCupom | Gestão dos cupons |
+| ListarCuponsPaginado, ListarUtilizacoesCupom | Consulta dos cupons e do histórico de uso |
+
+#### Transações
+
+`Common/Transacoes/IUnidadeDeTrabalho.cs` executa várias gravações em uma única transação. É usado no registro da venda e no ajuste de pontos.
 
 #### Funcionários
 
@@ -566,6 +641,19 @@ Define o mapeamento da entidade Venda.
 
 Define o mapeamento dos itens da venda e seus relacionamentos.
 
+#### Entregas, fidelidade, ofertas e cupons
+
+| Configuração | Tabela | Observações |
+|---|---|---|
+| `EntregaConfiguration.cs` | `Entregas` | Índice único por venda; índices de status, data, bairro normalizado e entregador |
+| `EntregadorConfiguration.cs` | `Entregadores` | Índice por nome |
+| `MovimentacaoPontosConfiguration.cs` | `Movimentacoes_Pontos` | Sem chave estrangeira para o cliente (a exclusão de clientes continua funcionando e o histórico é preservado); impede dois acúmulos ou dois resgates para a mesma venda |
+| `OfertaConfiguration.cs` | `Ofertas` | Quantidades em milésimos (inteiros); índice por produto e período |
+| `CupomConfiguration.cs` | `Cupons` | Código único |
+| `UtilizacaoCupomConfiguration.cs` | `Utilizacoes_Cupom` | Uma utilização por venda; índice por cupom e cliente |
+
+As configurações existentes ganharam: em `Vendas`, as colunas `Desconto_Cupom`, `Desconto_Pontos`, `Codigo_Cupom`, `Pontos_Resgatados`, `Pontos_Ganhos` e `Chave_Idempotencia` (única); em `Itens_Venda`, `Oferta_Id` e `Preco_Original`; em `Clientes`, `Saldo_Pontos`. O saldo de pontos, a quantidade vendida das ofertas e a quantidade de usos dos cupons não são gravados pelo `Update` das entidades: só mudam pelas instruções atômicas dos repositórios.
+
 #### Funcionários e Identidade
 
 `FuncionarioConfiguration.cs` define a tabela `Funcionarios`, com CPF único e índice da listagem.
@@ -585,6 +673,10 @@ Contém conversores responsáveis por adaptar os tipos utilizados pelo domínio 
 Realiza a conversão de valores decimais para centavos inteiros na persistência.
 
 Essa estratégia evita utilizar ponto flutuante para representar valores monetários no banco de dados.
+
+#### DecimalToMilesimosConverter.cs
+
+Grava quantidades com até três casas decimais como inteiros (milésimos). Usado nas quantidades das ofertas para permitir somar e comparar no banco de forma atômica.
 
 #### UtcDateTimeConverter.cs
 
@@ -616,7 +708,15 @@ Exemplos:
 - `ProdutoRepository.cs`
 - `VendaRepository.cs`
 
-Os repositórios de consulta (`ClienteConsultaRepository`, `ProdutoConsultaRepository` e `FuncionarioConsultaRepository`) executam busca, filtro, ordenação e paginação diretamente no banco.
+Os repositórios de consulta (`ClienteConsultaRepository`, `ProdutoConsultaRepository`, `FuncionarioConsultaRepository`, `EntregaConsultaRepository`, `FidelidadeConsultaRepository`, `OfertaConsultaRepository` e `CupomConsultaRepository`) executam busca, filtro, ordenação e paginação diretamente no banco.
+
+`Data/Transacoes/UnidadeDeTrabalho.cs` implementa `IUnidadeDeTrabalho` com uma transação do EF Core. No SQLite, a transação começa com `BEGIN IMMEDIATE`, o que impede outra gravação simultânea enquanto ela estiver aberta.
+
+Controle de concorrência:
+
+- `MovimentacaoPontosRepository`: o saldo muda por um único `UPDATE` condicional (`Saldo_Pontos + pontos >= 0`), junto com a gravação da movimentação.
+- `CupomRepository.ReservarUtilizacaoAsync`: incrementa o contador somente enquanto o limite total não foi atingido.
+- `OfertaRepository.ReservarQuantidadeAsync`: soma a quantidade vendida somente se a oferta não estiver cancelada e o limite não for ultrapassado.
 
 A Application conhece as interfaces; a Infrastructure conhece o EF Core e implementa os contratos.
 
@@ -733,8 +833,17 @@ Nenhuma resposta da API contém senha, hash de senha, carimbo de segurança ou t
 
 - `RegistrarVendaRequest.cs`
 - `RegistrarVendaItemRequest.cs`
+- `CalcularVendaRequest.cs`
 - `VendaResponse.cs`
 - `ItemVendaResponse.cs`
+
+#### Entregas, fidelidade, ofertas e cupons
+
+- `Entregas/EntregaRequests.cs`: dados da entrega na venda, mudança de status, atribuição de entregador e cadastro de entregador.
+- `Fidelidade/AjustarPontosRequest.cs`: ajuste manual e regras do programa.
+- `Ofertas/OfertaRequest.cs` e `Cupons/CupomRequest.cs`.
+
+As consultas desses módulos devolvem os registros de leitura da Application (`EntregaDetalhe`, `OfertaDetalhe`, `CupomDetalhe` etc.), que são DTOs próprios e não expõem entidades do domínio.
 
 Os Contracts separam os dados expostos pela API das entidades utilizadas internamente pelo domínio.
 
@@ -767,6 +876,10 @@ Disponibiliza login, logout, consulta da sessão atual e troca da própria senha
 #### FuncionariosController.cs
 
 Disponibiliza os endpoints de funcionários e de suas contas de acesso.
+
+#### EntregasController.cs, EntregadoresController.cs, FidelidadeController.cs, OfertasController.cs e CuponsController.cs
+
+Disponibilizam os endpoints descritos na seção 9. Herdam de `Controllers/Comum/ControladorNegocioBase.cs`, que converte as exceções dos casos de uso em respostas 400, 404 ou 409.
 
 Os controllers devem permanecer enxutos, concentrando-se na comunicação HTTP e delegando a execução dos casos de uso à Application.
 
@@ -870,6 +983,16 @@ A matriz de permissões fica em `src/FornoDigitalApi/Autenticacao/PoliticasAcess
 | ConsultarProdutos | ✓ | ✓ | ✓ | ✓ |
 | EditarProdutos | ✓ | ✓ | | ✓ |
 | AlterarDisponibilidadeProdutos | ✓ | ✓ | | |
+| ConsultarEntregas | ✓ | ✓ | ✓ | |
+| AtualizarEntregas | ✓ | ✓ | ✓ | |
+| GerenciarEntregadores | ✓ | ✓ | | |
+| ConsultarFidelidade | ✓ | ✓ | ✓ | |
+| AjustarPontos | ✓ | ✓ | | |
+| ConsultarOfertas | ✓ | ✓ | ✓ | ✓ |
+| GerenciarOfertas | ✓ | ✓ | | |
+| GerenciarCupons | ✓ | ✓ | | |
+
+O uso de cupom e o resgate de pontos dentro da venda fazem parte de `OperarVendas`; o Caixa não cria cupons nem altera pontos manualmente. O Estoquista não registra vendas nem acessa entregas.
 
 Endpoints sem política explícita exigem sessão (política padrão). Somente `POST /api/auth/login` e `POST /api/auth/logout` são públicos.
 
@@ -888,7 +1011,7 @@ O frontend esconde telas e ações conforme as permissões, mas a autorização 
 
 ## Auditoria
 
-`Clientes`, `Produtos` e `Vendas` guardam `Criado_Por_Funcionario_Id` (e `Atualizado_Por_Funcionario_Id`, exceto vendas), preenchidos automaticamente pelo `AuditoriaInterceptor`.
+`Clientes`, `Produtos`, `Vendas`, `Entregas`, `Entregadores`, `Ofertas`, `Cupons`, `Movimentacoes_Pontos` e `Utilizacoes_Cupom` guardam `Criado_Por_Funcionario_Id` (e `Atualizado_Por_Funcionario_Id` nas tabelas que podem ser alteradas), preenchidos automaticamente pelo `AuditoriaInterceptor`. No extrato de pontos, o ajuste manual mostra o funcionário que o registrou.
 
 ## Primeiro administrador
 
@@ -931,7 +1054,102 @@ O cookie exige que frontend e API estejam na mesma origem. Em desenvolvimento, o
 
 ---
 
-# 9. Banco de dados - SQLite
+# 9. Entregas, fidelidade, ofertas do dia e cupons
+
+## Registro da venda
+
+O frontend envia somente o que o caixa escolhe: cliente, produtos e quantidades, forma de pagamento, desconto manual, código do cupom, pontos a usar, dados da entrega e uma chave de idempotência. Preços, ofertas, desconto do cupom, saldo de pontos e limites são sempre lidos e recalculados no backend.
+
+Ordem do cálculo (`ServicoPrecificacaoVenda`):
+
+1. **Ofertas do dia**: o item recebe o preço promocional da oferta ativa do produto. Se o pedido passar da quantidade restante (ou do limite por cliente), o excedente sai em uma segunda linha com o preço normal.
+2. **Cupom**: aplicado sobre o subtotal já com as ofertas. Um cupom por venda.
+3. **Desconto manual**: limitado ao valor que sobra depois do cupom.
+4. **Pontos**: aplicados sobre o valor que sobra depois do cupom e do desconto manual.
+5. **Pontos ganhos**: calculados sobre o total efetivamente pago.
+
+`POST /api/vendas/calcular` devolve esse cálculo sem gravar nada. Cupom ou resgate inválidos voltam com o motivo (`mensagemCupom`, `mensagemPontos`) e estoque insuficiente volta como aviso.
+
+`POST /api/vendas/registrar` executa, em uma única transação: cálculo (agora exigindo cupom, pontos e estoque válidos), gravação da venda e dos itens, baixa do estoque, reserva da quantidade das ofertas, reserva e registro do uso do cupom, resgate e acúmulo de pontos e criação da entrega. Se qualquer etapa falhar, nada é gravado.
+
+Se a mesma requisição for repetida com a mesma `chaveIdempotencia` (por exemplo, após falha de rede), a API devolve a venda já registrada (200) em vez de criar outra.
+
+## Entregas
+
+- Criadas junto com a venda, quando o caixa marca "Venda para entrega". Uma venda tem no máximo uma entrega.
+- O endereço e o telefone são copiados para a entrega; o cadastro do cliente não muda.
+- O bairro é normalizado (sem acentos, maiúsculas e espaços repetidos) para agrupar "Centro", "centro" e "Céntro" juntos.
+- Status: Pendente → Em andamento (exige entregador) → Concluída. Pendente ou Em andamento podem ser canceladas com motivo. A venda continua registrada.
+- Entregadores não têm login. Somente entregadores ativos recebem entregas.
+
+## Programa de fidelidade
+
+Regra em vigor (`PoliticaFidelidade.Padrao`):
+
+- Todos os clientes cadastrados participam; vendas sem cliente não acumulam pontos.
+- 1 ponto por R$ 1,00 pago, arredondado para baixo (R$ 25,99 gera 25 pontos).
+- Resgate a partir de 100 pontos; cada ponto vale R$ 0,05 (100 pontos = R$ 5,00).
+- O resgate cobre no máximo 50% do valor da compra (após cupom e desconto manual).
+- O saldo nunca fica negativo: a verificação é feita no banco, junto com a gravação.
+- Ajustes manuais exigem justificativa e ficam no extrato com o funcionário que os registrou.
+
+## Ofertas do dia
+
+- Uma oferta por produto em cada período (sem sobreposição).
+- O preço promocional precisa ser menor que o preço atual do produto. Se o preço do produto baixar e ficar igual ou menor que o promocional, a oferta deixa de ser aplicada.
+- Limite total e limite por cliente são opcionais. Ofertas com limite por cliente só são aplicadas quando a venda tem cliente identificado.
+- Depois da primeira venda, o preço promocional e o início não podem mudar; a quantidade limite não pode ficar abaixo da já vendida.
+
+## Cupons de desconto
+
+- Código único sem diferenciar maiúsculas e minúsculas (gravado em maiúsculas): letras sem acento, números, hífen e sublinhado.
+- Valor fixo ou percentual (com desconto máximo opcional), compra mínima opcional e validade.
+- Limite total e limite por cliente opcionais. O limite por cliente exige cliente identificado na venda.
+- Depois do primeiro uso, tipo, valor e desconto máximo não podem mudar. Cupons são desativados, nunca excluídos.
+
+## Endpoints
+
+| Método | Rota | Acesso |
+|---|---|---|
+| POST | `/api/vendas/calcular` | OperarVendas |
+| POST | `/api/vendas/registrar` | OperarVendas |
+| GET | `/api/entregas` | ConsultarEntregas |
+| GET | `/api/entregas/resumo` | ConsultarEntregas |
+| GET | `/api/entregas/por-venda/{vendaId}` | ConsultarEntregas |
+| PATCH | `/api/entregas/{id}/status` | AtualizarEntregas |
+| PATCH | `/api/entregas/{id}/entregador` | AtualizarEntregas |
+| GET | `/api/entregadores` | ConsultarEntregas |
+| POST | `/api/entregadores` | GerenciarEntregadores |
+| PUT | `/api/entregadores/{id}` | GerenciarEntregadores |
+| PATCH | `/api/entregadores/{id}/status` | GerenciarEntregadores |
+| GET | `/api/fidelidade/regras` | ConsultarFidelidade |
+| GET | `/api/fidelidade/clientes` | ConsultarFidelidade |
+| GET | `/api/fidelidade/clientes/{clienteId}/extrato` | ConsultarFidelidade |
+| POST | `/api/fidelidade/clientes/{clienteId}/ajustes` | AjustarPontos |
+| GET | `/api/ofertas` | ConsultarOfertas |
+| GET | `/api/ofertas/vigentes` | ConsultarOfertas |
+| POST | `/api/ofertas` | GerenciarOfertas |
+| PUT | `/api/ofertas/{id}` | GerenciarOfertas |
+| PATCH | `/api/ofertas/{id}/cancelar` | GerenciarOfertas |
+| GET | `/api/cupons` | GerenciarCupons |
+| GET | `/api/cupons/{id}/utilizacoes` | GerenciarCupons |
+| POST | `/api/cupons` | GerenciarCupons |
+| PUT | `/api/cupons/{id}` | GerenciarCupons |
+| PATCH | `/api/cupons/{id}/status` | GerenciarCupons |
+
+Datas são enviadas e devolvidas em UTC (ISO 8601).
+
+## Testes
+
+O projeto `tests/FornoDigital.Tests` (xUnit) cobre as regras do domínio (fidelidade, cupons, ofertas, entregas e descontos da venda) e o cálculo da venda com repositórios em memória.
+
+```powershell
+dotnet test .\FornoDigital.BackEnd.slnx
+```
+
+---
+
+# 10. Banco de dados - SQLite
 
 O FornoDigital utiliza SQLite como banco de dados relacional.
 
@@ -965,7 +1183,7 @@ Configure os valores localmente por variáveis de ambiente, User Secrets ou arqu
 
 ---
 
-# 10. Configuração e execução
+# 11. Configuração e execução
 
 ## Pré-requisitos
 
@@ -990,6 +1208,12 @@ dotnet restore .\FornoDigital.BackEnd.slnx
 dotnet build .\FornoDigital.BackEnd.slnx
 ```
 
+### Executar os testes
+
+```powershell
+dotnet test .\FornoDigital.BackEnd.slnx
+```
+
 ### Executar a API
 
 ```powershell
@@ -1012,7 +1236,7 @@ A interface permite visualizar os endpoints, consultar contratos e executar requ
 
 ---
 
-# 11. Gerenciamento de migrations
+# 12. Gerenciamento de migrations
 
 As migrations devem ser criadas a partir das alterações nas entidades e configurações do modelo.
 
@@ -1048,7 +1272,7 @@ Antes de remover ou alterar migrations, verifique se elas já foram aplicadas em
 
 ---
 
-# 12. Padrões de desenvolvimento
+# 13. Padrões de desenvolvimento
 
 Para manter a arquitetura organizada e facilitar a evolução do backend, devem ser observadas as seguintes convenções:
 
@@ -1087,7 +1311,7 @@ Para manter a arquitetura organizada e facilitar a evolução do backend, devem 
 
 ---
 
-# 13. Evolução do projeto
+# 14. Evolução do projeto
 
 Ao desenvolver uma nova funcionalidade, seguir o fluxo:
 
@@ -1097,11 +1321,12 @@ Ao desenvolver uma nova funcionalidade, seguir o fluxo:
 4. Implementar os repositórios na Infrastructure.
 5. Configurar os mapeamentos do Entity Framework Core.
 6. Criar e revisar uma migration quando houver alteração no banco.
-7. Criar os Contracts HTTP.
-8. Expor os endpoints por meio dos Controllers.
-9. Definir a política de acesso de cada endpoint em `PoliticasAcesso.cs`.
-10. Registrar as dependências no `Program.cs`.
-11. Testar a operação pelo Swagger e pela aplicação frontend, com cada função de acesso.
+7. Cobrir as regras novas com testes em `tests/FornoDigital.Tests`.
+8. Criar os Contracts HTTP.
+9. Expor os endpoints por meio dos Controllers.
+10. Definir a política de acesso de cada endpoint em `PoliticasAcesso.cs`.
+11. Registrar as dependências no `Program.cs`.
+12. Testar a operação pelo Swagger e pela aplicação frontend, com cada função de acesso.
 
 A implementação deve respeitar a direção das dependências da Clean Architecture.
 

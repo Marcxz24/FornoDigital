@@ -1,160 +1,288 @@
-﻿using FornoDigitalDomain.Entities.Vendas;
-using FornoDigitalDomain.Repositories.Clientes;
+﻿using FornoDigitalApplication.Common.Transacoes;
+using FornoDigitalApplication.Vendas.Precificacao;
+using FornoDigitalDomain.Entities.Cupons;
+using FornoDigitalDomain.Entities.Entregas;
+using FornoDigitalDomain.Entities.Fidelidade;
+using FornoDigitalDomain.Entities.Vendas;
+using FornoDigitalDomain.Repositories.Cupons;
+using FornoDigitalDomain.Repositories.Entregas;
+using FornoDigitalDomain.Repositories.Fidelidade;
+using FornoDigitalDomain.Repositories.Ofertas;
 using FornoDigitalDomain.Repositories.Produtos;
 using FornoDigitalDomain.Repositories.Vendas;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace FornoDigitalApplication.Vendas.RegistrarVenda
 {
     /// <summary>
     /// Executa o caso de uso de registro de uma venda.
-    /// Busca os dados atuais dos produtos, valida disponibilidade e estoque,
-    /// monta a venda e solicita sua persistência.
+    /// Em uma única transação: calcula os valores pelo cadastro, grava a venda e os itens,
+    /// baixa o estoque, consome a quantidade das ofertas e o uso do cupom, movimenta os
+    /// pontos de fidelidade e cria a entrega. Se qualquer etapa falhar, nada é gravado.
     /// </summary>
     public sealed class RegistrarVendaHandler
     {
-        private readonly IClienteRepository _clienteRepository;
+        private readonly ServicoPrecificacaoVenda _servicoPrecificacao;
         private readonly IProdutoRepository _produtoRepository;
         private readonly IVendaRepository _vendaRepository;
+        private readonly IOfertaRepository _ofertaRepository;
+        private readonly ICupomRepository _cupomRepository;
+        private readonly IMovimentacaoPontosRepository _movimentacaoPontosRepository;
+        private readonly IEntregaRepository _entregaRepository;
+        private readonly IEntregadorRepository _entregadorRepository;
+        private readonly IUnidadeDeTrabalho _unidadeDeTrabalho;
 
         /// <summary>
-        /// Inicializa o Handler com os repositórios necessários para consultar
-        /// clientes e produtos e persistir a venda.
+        /// Inicializa o handler com os serviços e repositórios envolvidos no registro.
         /// </summary>
-        /// <param name="clienteRepository">Repositório usado para validar o cliente opcional.</param>
-        /// <param name="produtoRepository">Repositório usado para buscar os produtos da venda.</param>
-        /// <param name="vendaRepository">Repositório usado para persistir a venda e seus itens.</param>
         public RegistrarVendaHandler(
-            IClienteRepository clienteRepository,
+            ServicoPrecificacaoVenda servicoPrecificacao,
             IProdutoRepository produtoRepository,
-            IVendaRepository vendaRepository)
+            IVendaRepository vendaRepository,
+            IOfertaRepository ofertaRepository,
+            ICupomRepository cupomRepository,
+            IMovimentacaoPontosRepository movimentacaoPontosRepository,
+            IEntregaRepository entregaRepository,
+            IEntregadorRepository entregadorRepository,
+            IUnidadeDeTrabalho unidadeDeTrabalho)
         {
-            _clienteRepository = clienteRepository;
+            _servicoPrecificacao = servicoPrecificacao;
             _produtoRepository = produtoRepository;
             _vendaRepository = vendaRepository;
+            _ofertaRepository = ofertaRepository;
+            _cupomRepository = cupomRepository;
+            _movimentacaoPontosRepository = movimentacaoPontosRepository;
+            _entregaRepository = entregaRepository;
+            _entregadorRepository = entregadorRepository;
+            _unidadeDeTrabalho = unidadeDeTrabalho;
         }
 
         /// <summary>
-        /// Valida os dados recebidos, monta a venda com os preços atuais dos produtos
-        /// e solicita que ela seja salva.
+        /// Registra a venda.
         /// </summary>
-        /// <param name="command">
-        /// Dados para registrar a venda: cliente opcional, produtos, quantidades e desconto.
-        /// </param>
-        /// <returns>A venda registrada, incluindo seus itens e valores calculados.</returns>
-        /// <exception cref="ArgumentNullException">
-        /// Lançada quando <paramref name="command"/> é nulo.
-        /// </exception>
-        /// <exception cref="ArgumentException">
-        /// Lançada quando a venda não possui itens ou algum identificador obrigatório é vazio.
-        /// </exception>
-        /// <exception cref="ArgumentOutOfRangeException">
-        /// Lançada quando a quantidade de um item é menor ou igual a zero,
-        /// ou quando o desconto não respeita as regras da venda.
-        /// </exception>
-        /// <exception cref="KeyNotFoundException">
-        /// Lançada quando o cliente informado ou algum produto não existe.
-        /// </exception>
+        /// <exception cref="ArgumentException">Itens, quantidades, descontos ou dados de entrega inválidos.</exception>
+        /// <exception cref="KeyNotFoundException">Cliente, produto ou entregador inexistente.</exception>
         /// <exception cref="InvalidOperationException">
-        /// Lançada quando um produto está indisponível ou seu estoque é insuficiente.
+        /// Produto indisponível, estoque insuficiente, cupom inválido ou esgotado,
+        /// oferta esgotada durante o registro, pontos insuficientes ou entregador inativo.
         /// </exception>
-        public async Task<Venda> RegistrarAsync(RegistrarVendaCommand command)
+        public Task<VendaRegistrada> RegistrarAsync(
+            RegistrarVendaCommand command,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
 
-            if (command.Itens is null || command.Itens.Count == 0)
+            return _unidadeDeTrabalho.ExecutarEmTransacaoAsync(
+                () => RegistrarNaTransacaoAsync(command, cancellationToken),
+                cancellationToken);
+        }
+
+        private async Task<VendaRegistrada> RegistrarNaTransacaoAsync(
+            RegistrarVendaCommand command,
+            CancellationToken cancellationToken)
+        {
+            // Requisição repetida (por exemplo, após falha de rede): devolve a venda existente.
+            if (command.ChaveIdempotencia is Guid chave && chave != Guid.Empty)
             {
-                throw new ArgumentException(
-                    "A venda deve possuir pelo menos um item.",
-                    nameof(command.Itens));
-            }
+                var existente = await _vendaRepository.ObterPorChaveIdempotenciaAsync(chave, cancellationToken);
 
-            // O cliente é opcional; se informado, precisa existir.
-            if (command.ClienteId is Guid clienteId)
-            {
-                if (clienteId == Guid.Empty)
+                if (existente is not null)
                 {
-                    throw new ArgumentException(
-                        "O identificador do cliente não pode ser vazio.",
-                        nameof(command.ClienteId));
-                }
-
-                var cliente = await _clienteRepository.ObterPorIdAsync(clienteId);
-
-                if (cliente is null)
-                {
-                    throw new KeyNotFoundException(
-                        $"Cliente com ID {clienteId} não encontrado.");
+                    var entregaExistente = await _entregaRepository.ObterPorVendaAsync(existente.Id, cancellationToken);
+                    return new VendaRegistrada(existente, entregaExistente, JaRegistrada: true);
                 }
             }
 
-            var venda = new Venda(command.FormaPagamento, command.ClienteId);
+            var precificacao = await _servicoPrecificacao.CalcularAsync(
+                new EntradaPrecificacaoVenda(
+                    command.ClienteId,
+                    (command.Itens ?? []).Select(item => new ItemPedidoVenda(item.ProdutoId, item.Quantidade)).ToList(),
+                    command.CodigoCupom,
+                    command.Desconto,
+                    command.PontosResgatar),
+                exigirValidos: true,
+                cancellationToken);
 
-            foreach (var itemCommand in command.Itens)
-            {
-                if (itemCommand.ProdutoId == Guid.Empty)
-                {
-                    throw new ArgumentException(
-                        "O identificador do produto não pode ser vazio.");
-                }
+            var venda = MontarVenda(command, precificacao);
 
-                if (itemCommand.Quantidade <= 0)
-                {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(itemCommand.Quantidade),
-                        "A quantidade deve ser maior que zero.");
-                }
+            await BaixarEstoqueAsync(precificacao);
 
-                var produto = await _produtoRepository
-                    .ObterPorIdAsync(itemCommand.ProdutoId);
-
-                if (produto is null)
-                {
-                    throw new KeyNotFoundException(
-                        $"Produto com ID {itemCommand.ProdutoId} não encontrado.");
-                }
-
-                if (!produto.Disponivel)
-                {
-                    throw new InvalidOperationException(
-                        $"O produto '{produto.Nome}' está indisponível para venda.");
-                }
-
-                // O nome e o preço são copiados do cadastro atual do produto.
-                // Assim, a venda não depende de valores enviados pelo Front-End.
-                var itemVenda = new ItemVenda(
-                    produtoId: produto.Id,
-                    nomeProduto: produto.Nome,
-                    quantidade: itemCommand.Quantidade,
-                    precoUnitario: produto.Preco);
-
-                venda.AdicionarItem(itemVenda);
-
-                // O estoque só é reduzido quando o produto controla estoque.
-                if (produto.ControlaEstoque)
-                {
-                    var estoqueAtual = produto.QuantidadeEstoque ?? 0m;
-
-                    if (estoqueAtual < itemCommand.Quantidade)
-                    {
-                        throw new InvalidOperationException(
-                            $"Estoque insuficiente para o produto '{produto.Nome}'.");
-                    }
-
-                    produto.AjustarEstoque(
-                        estoqueAtual - itemCommand.Quantidade);
-                }
-            }
-
-            // Aplica e valida o desconto depois de adicionar todos os itens.
-            venda.AplicarDesconto(command.Desconto);
-
-            // Salva a venda e, no mesmo contexto rastreado, as alterações de estoque.
+            // Grava a venda, os itens e o estoque. A transação ainda não foi confirmada.
             await _vendaRepository.AdicionarAsync(venda);
 
+            await ConsumirOfertasAsync(precificacao, cancellationToken);
+            await ConsumirCupomAsync(venda, precificacao, cancellationToken);
+            await MovimentarPontosAsync(venda, cancellationToken);
+
+            var entrega = await CriarEntregaAsync(venda, command.Entrega, cancellationToken);
+
+            return new VendaRegistrada(venda, entrega, JaRegistrada: false);
+        }
+
+        private static Venda MontarVenda(RegistrarVendaCommand command, PrecificacaoVenda precificacao)
+        {
+            var venda = new Venda(command.FormaPagamento, command.ClienteId);
+
+            if (command.ChaveIdempotencia is Guid chave && chave != Guid.Empty)
+            {
+                venda.DefinirChaveIdempotencia(chave);
+            }
+
+            foreach (var item in precificacao.Itens)
+            {
+                // Nome e preços vêm do cálculo feito sobre o cadastro, nunca do frontend.
+                var itemVenda = item.OfertaId is Guid ofertaId && item.PrecoOriginal is decimal precoOriginal
+                    ? ItemVenda.ComOferta(item.ProdutoId, item.NomeProduto, item.Quantidade, item.PrecoUnitario, precoOriginal, ofertaId)
+                    : new ItemVenda(item.ProdutoId, item.NomeProduto, item.Quantidade, item.PrecoUnitario);
+
+                venda.AdicionarItem(itemVenda);
+            }
+
+            venda.AplicarDescontos(
+                descontoCupom: precificacao.DescontoCupom,
+                codigoCupom: precificacao.CodigoCupom,
+                descontoManual: precificacao.DescontoManual,
+                descontoPontos: precificacao.DescontoPontos,
+                pontosResgatados: precificacao.PontosResgatados);
+
+            if (venda.Total != precificacao.Total)
+            {
+                // Proteção contra divergência entre o cálculo e as regras da entidade.
+                throw new InvalidOperationException("Não foi possível conferir o total da venda. Tente novamente.");
+            }
+
+            venda.RegistrarPontosGanhos(precificacao.PontosGanhos);
+
             return venda;
+        }
+
+        private async Task BaixarEstoqueAsync(PrecificacaoVenda precificacao)
+        {
+            foreach (var grupo in precificacao.Itens.GroupBy(item => item.ProdutoId))
+            {
+                var produto = await _produtoRepository.ObterPorIdAsync(grupo.Key)
+                    ?? throw new KeyNotFoundException($"Produto com ID {grupo.Key} não encontrado.");
+
+                if (!produto.ControlaEstoque)
+                {
+                    continue;
+                }
+
+                var quantidade = grupo.Sum(item => item.Quantidade);
+                var estoqueAtual = produto.QuantidadeEstoque ?? 0m;
+
+                if (estoqueAtual < quantidade)
+                {
+                    throw new InvalidOperationException($"Estoque insuficiente para o produto '{produto.Nome}'.");
+                }
+
+                produto.AjustarEstoque(estoqueAtual - quantidade);
+            }
+        }
+
+        private async Task ConsumirOfertasAsync(PrecificacaoVenda precificacao, CancellationToken cancellationToken)
+        {
+            var consumos = precificacao.Itens
+                .Where(item => item.OfertaId is not null)
+                .GroupBy(item => (Id: item.OfertaId!.Value, item.TituloOferta));
+
+            foreach (var consumo in consumos)
+            {
+                // A reserva é atômica: só soma a quantidade se ainda houver saldo na oferta.
+                var reservado = await _ofertaRepository.ReservarQuantidadeAsync(
+                    consumo.Key.Id,
+                    consumo.Sum(item => item.Quantidade),
+                    cancellationToken);
+
+                if (!reservado)
+                {
+                    throw new InvalidOperationException(
+                        $"A oferta '{consumo.Key.TituloOferta}' acabou de esgotar. Recalcule a venda.");
+                }
+            }
+        }
+
+        private async Task ConsumirCupomAsync(
+            Venda venda,
+            PrecificacaoVenda precificacao,
+            CancellationToken cancellationToken)
+        {
+            if (precificacao.CupomId is not Guid cupomId)
+            {
+                return;
+            }
+
+            // A reserva é atômica: só incrementa se o limite global ainda não foi atingido.
+            if (!await _cupomRepository.ReservarUtilizacaoAsync(cupomId, cancellationToken))
+            {
+                throw new InvalidOperationException("Este cupom atingiu o limite de utilizações.");
+            }
+
+            await _cupomRepository.AdicionarUtilizacaoAsync(
+                new UtilizacaoCupom(cupomId, venda.Id, venda.ClienteId, venda.DescontoCupom),
+                cancellationToken);
+        }
+
+        private async Task MovimentarPontosAsync(Venda venda, CancellationToken cancellationToken)
+        {
+            if (venda.ClienteId is not Guid clienteId)
+            {
+                return;
+            }
+
+            if (venda.PontosResgatados > 0)
+            {
+                var resgate = MovimentacaoPontos.Resgate(clienteId, venda.Id, venda.PontosResgatados);
+
+                if (!await _movimentacaoPontosRepository.RegistrarAsync(resgate, cancellationToken))
+                {
+                    throw new InvalidOperationException("O cliente não possui pontos suficientes para este resgate.");
+                }
+            }
+
+            if (venda.PontosGanhos > 0)
+            {
+                var acumulo = MovimentacaoPontos.Acumulo(clienteId, venda.Id, venda.PontosGanhos);
+                await _movimentacaoPontosRepository.RegistrarAsync(acumulo, cancellationToken);
+            }
+        }
+
+        private async Task<Entrega?> CriarEntregaAsync(
+            Venda venda,
+            DadosEntregaCommand? dados,
+            CancellationToken cancellationToken)
+        {
+            if (dados is null)
+            {
+                return null;
+            }
+
+            if (dados.EntregadorId is Guid entregadorId)
+            {
+                var entregador = await _entregadorRepository.ObterPorIdAsync(entregadorId, cancellationToken)
+                    ?? throw new KeyNotFoundException("Entregador não encontrado.");
+
+                if (!entregador.Ativo)
+                {
+                    throw new InvalidOperationException($"O entregador '{entregador.Nome}' está inativo.");
+                }
+            }
+
+            var entrega = new Entrega(
+                vendaId: venda.Id,
+                cep: dados.Cep,
+                rua: dados.Rua,
+                numero: dados.Numero,
+                complemento: dados.Complemento,
+                bairro: dados.Bairro,
+                cidade: dados.Cidade,
+                referencia: dados.Referencia,
+                telefoneContato: dados.TelefoneContato,
+                observacoes: dados.Observacoes,
+                entregadorId: dados.EntregadorId);
+
+            await _entregaRepository.AdicionarAsync(entrega, cancellationToken);
+
+            return entrega;
         }
     }
 }

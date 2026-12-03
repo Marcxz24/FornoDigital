@@ -1,19 +1,26 @@
-﻿using FornoDigitalDomain.Enums.Vendas;
+﻿using FornoDigitalDomain.Entities.Vendas;
+using FornoDigitalDomain.Enums.Vendas;
 
 namespace FornoDigitalApi.Contracts.Vendas
 {
     /// <summary>
-    /// Representa o objeto de transferência de dados (DTO) em formato record <see cref="VendaResponse"/> 
-    /// utilizado para retornar os detalhes completos de uma venda consolidada nas respostas da API.
+    /// Venda devolvida pela API, com a origem de cada desconto.
     /// </summary>
-    /// <param name="Id">O identificador único universal (UUID) da venda.</param>
-    /// <param name="ClienteId">O identificador único universal (UUID) opcional do cliente associado à venda.</param>
-    /// <param name="Itens">A coleção somente leitura (<see cref="IReadOnlyList{T}"/>) contendo os itens que compõem a venda (<see cref="ItemVendaResponse"/>).</param>
-    /// <param name="Subtotal">O valor subtotal acumulado dos itens da venda.</param>
-    /// <param name="Desconto">O valor do desconto aplicado sobre a venda.</param>
-    /// <param name="Total">O valor financeiro total final da transação.</param>
-    /// <param name="DataCriacao">A data e horário (em formato UTC) em que a venda foi registrada.</param>
-    /// <param name="FormaPagamento">A forma de pagamento utilizada na venda.</param>
+    /// <param name="Id">Identificador da venda.</param>
+    /// <param name="ClienteId">Cliente, quando identificado.</param>
+    /// <param name="Itens">Itens vendidos.</param>
+    /// <param name="Subtotal">Soma dos itens pelo preço praticado (já com as ofertas).</param>
+    /// <param name="Desconto">Desconto total (cupom + manual + pontos).</param>
+    /// <param name="Total">Valor pago.</param>
+    /// <param name="FormaPagamento">Forma de pagamento.</param>
+    /// <param name="DataCriacao">Data da venda (UTC).</param>
+    /// <param name="DescontoOfertas">Economia com as ofertas do dia (já refletida no subtotal).</param>
+    /// <param name="DescontoCupom">Desconto do cupom.</param>
+    /// <param name="CodigoCupom">Código do cupom usado.</param>
+    /// <param name="DescontoManual">Desconto manual.</param>
+    /// <param name="DescontoPontos">Desconto pago com pontos.</param>
+    /// <param name="PontosResgatados">Pontos usados.</param>
+    /// <param name="PontosGanhos">Pontos ganhos.</param>
     public sealed record VendaResponse(
         Guid Id,
         Guid? ClienteId,
@@ -22,5 +29,34 @@ namespace FornoDigitalApi.Contracts.Vendas
         decimal Desconto,
         decimal Total,
         FormaPagamento FormaPagamento,
-        DateTime DataCriacao);
+        DateTime DataCriacao,
+        decimal DescontoOfertas,
+        decimal DescontoCupom,
+        string? CodigoCupom,
+        decimal DescontoManual,
+        decimal DescontoPontos,
+        int PontosResgatados,
+        int PontosGanhos)
+    {
+        /// <summary>
+        /// Converte a venda para o contrato da API.
+        /// </summary>
+        public static VendaResponse DeVenda(Venda venda) =>
+            new(
+                Id: venda.Id,
+                ClienteId: venda.ClienteId,
+                Itens: venda.Itens.Select(ItemVendaResponse.DeItem).ToList(),
+                Subtotal: venda.Subtotal,
+                Desconto: venda.Desconto,
+                Total: venda.Total,
+                FormaPagamento: venda.FormaPagamento,
+                DataCriacao: venda.DataCriacao,
+                DescontoOfertas: venda.DescontoOfertas,
+                DescontoCupom: venda.DescontoCupom,
+                CodigoCupom: venda.CodigoCupom,
+                DescontoManual: venda.DescontoManual,
+                DescontoPontos: venda.DescontoPontos,
+                PontosResgatados: venda.PontosResgatados,
+                PontosGanhos: venda.PontosGanhos);
+    }
 }

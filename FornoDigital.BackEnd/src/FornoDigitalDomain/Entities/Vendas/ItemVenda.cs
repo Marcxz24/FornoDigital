@@ -44,6 +44,24 @@ namespace FornoDigitalDomain.Entities.Vendas
         public decimal Subtotal => decimal.Round(Quantidade * PrecoUnitario, 2, MidpointRounding.AwayFromZero);
 
         /// <summary>
+        /// Oferta do dia aplicada a este item, quando houver.
+        /// </summary>
+        public Guid? OfertaId { get; private set; }
+
+        /// <summary>
+        /// Preço de tabela do produto no momento da venda, preenchido somente quando há oferta.
+        /// Preserva o desconto da oferta mesmo que o preço do produto mude depois.
+        /// </summary>
+        public decimal? PrecoOriginal { get; private set; }
+
+        /// <summary>
+        /// Economia do item obtida com a oferta (zero quando não há oferta).
+        /// </summary>
+        public decimal DescontoOferta => PrecoOriginal is decimal original
+            ? decimal.Round(Quantidade * original, 2, MidpointRounding.AwayFromZero) - Subtotal
+            : 0m;
+
+        /// <summary>
         /// Construtor privado sem parâmetros utilizado pelo Entity Framework Core
         /// para materializar a entidade a partir dos dados persistidos.
         /// </summary>
@@ -92,6 +110,38 @@ namespace FornoDigitalDomain.Entities.Vendas
             NomeProduto = nomeProduto.Trim();
             Quantidade = quantidade;
             PrecoUnitario = precoUnitario;
+        }
+
+        /// <summary>
+        /// Cria um item vendido com o preço promocional de uma oferta.
+        /// </summary>
+        /// <param name="produtoId">Produto vendido.</param>
+        /// <param name="nomeProduto">Nome do produto no momento da venda.</param>
+        /// <param name="quantidade">Quantidade vendida com o preço promocional.</param>
+        /// <param name="precoPromocional">Preço praticado.</param>
+        /// <param name="precoOriginal">Preço de tabela no momento da venda (maior que o promocional).</param>
+        /// <param name="ofertaId">Oferta aplicada.</param>
+        public static ItemVenda ComOferta(
+            Guid produtoId,
+            string nomeProduto,
+            decimal quantidade,
+            decimal precoPromocional,
+            decimal precoOriginal,
+            Guid ofertaId)
+        {
+            if (ofertaId == Guid.Empty)
+                throw new ArgumentException("A oferta é obrigatória.", nameof(ofertaId));
+
+            if (precoOriginal <= precoPromocional)
+                throw new ArgumentOutOfRangeException(
+                    nameof(precoOriginal),
+                    "O preço original deve ser maior que o preço promocional.");
+
+            return new ItemVenda(produtoId, nomeProduto, quantidade, precoPromocional)
+            {
+                OfertaId = ofertaId,
+                PrecoOriginal = precoOriginal
+            };
         }
 
         /// <summary>

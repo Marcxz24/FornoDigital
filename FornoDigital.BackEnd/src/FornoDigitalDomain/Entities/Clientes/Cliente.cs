@@ -62,6 +62,13 @@ namespace FornoDigitalDomain.Entities.Clientes
         public string? NumeroCasa { get; private set; }
 
         /// <summary>
+        /// Saldo de pontos de fidelidade, igual à soma das movimentações de pontos do cliente.
+        /// Não é alterado pela entidade: a infraestrutura o atualiza de forma atômica
+        /// junto com o registro de cada movimentação, impedindo saldo negativo.
+        /// </summary>
+        public int SaldoPontos { get; private set; }
+
+        /// <summary>
         /// Construtor utilizado pelo Entity Framework Core.
         /// </summary>
         private Cliente()

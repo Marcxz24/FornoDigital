@@ -1,4 +1,5 @@
 ﻿using FornoDigitalInfrastructure.Configurations.Comum;
+using FornoDigitalDomain.Entities.Ofertas;
 using FornoDigitalDomain.Entities.Produtos;
 using FornoDigitalDomain.Entities.Vendas;
 using FornoDigitalInfrastructure.Configurations.Converters;
@@ -58,6 +59,28 @@ namespace FornoDigitalInfrastructure.Configurations.Vendas
                 .IsRequired();
 
             builder.Ignore(item => item.Subtotal);
+
+            builder.Property(item => item.OfertaId)
+                .HasColumnName("Oferta_Id")
+                .HasColumnType("TEXT")
+                .IsRequired(false);
+
+            builder.Property(item => item.PrecoOriginal)
+                .HasColumnName("Preco_Original")
+                .HasConversion(new DecimalToCentsConverter())
+                .HasColumnType("INTEGER")
+                .IsRequired(false);
+
+            builder.Ignore(item => item.DescontoOferta);
+
+            builder.HasOne<Oferta>()
+                .WithMany()
+                .HasForeignKey(item => item.OfertaId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Usado para somar o que cada cliente já comprou em uma oferta.
+            builder.HasIndex(item => item.OfertaId)
+                .HasDatabaseName("IX_Itens_Venda_Oferta_Id");
 
             builder.Property(item => item.DataCriacao)
                 .HasColumnName("Data_Criacao")

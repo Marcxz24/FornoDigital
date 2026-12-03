@@ -81,6 +81,10 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Numero_Casa");
 
+                    b.Property<int>("SaldoPontos")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Saldo_Pontos");
+
                     b.Property<string>("Telefone")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT")
@@ -95,6 +99,368 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasDatabaseName("IX_Clientes_Nome_Id");
 
                     b.ToTable("Clientes", (string)null);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Cupons.Cupom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Ativo");
+
+                    b.Property<Guid?>("AtualizadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Atualizado_Por_Funcionario_Id");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Codigo");
+
+                    b.Property<Guid?>("CriadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Criado_Por_Funcionario_Id");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Atualizacao");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Criacao");
+
+                    b.Property<long?>("DescontoMaximo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Desconto_Maximo");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Descricao");
+
+                    b.Property<DateTime>("FimUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Fim");
+
+                    b.Property<DateTime>("InicioUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Inicio");
+
+                    b.Property<int?>("LimitePorCliente")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Limite_Por_Cliente");
+
+                    b.Property<int?>("LimiteUtilizacoes")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Limite_Utilizacoes");
+
+                    b.Property<int>("QuantidadeUtilizada")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Quantidade_Utilizada");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Tipo");
+
+                    b.Property<long>("Valor")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Valor");
+
+                    b.Property<long?>("ValorMinimoCompra")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Valor_Minimo_Compra");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Cupons_Codigo");
+
+                    b.HasIndex("DataCriacao")
+                        .HasDatabaseName("IX_Cupons_Data_Criacao");
+
+                    b.ToTable("Cupons", (string)null);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Cupons.UtilizacaoCupom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Id");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Cliente_Id");
+
+                    b.Property<Guid?>("CriadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Criado_Por_Funcionario_Id");
+
+                    b.Property<Guid>("CupomId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Cupom_Id");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Criacao");
+
+                    b.Property<long>("ValorDesconto")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Valor_Desconto");
+
+                    b.Property<Guid>("VendaId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Venda_Id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("VendaId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Utilizacoes_Cupom_Venda_Id");
+
+                    b.HasIndex("CupomId", "ClienteId")
+                        .HasDatabaseName("IX_Utilizacoes_Cupom_Cupom_Id_Cliente_Id");
+
+                    b.ToTable("Utilizacoes_Cupom", (string)null);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Entregas.Entrega", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Id");
+
+                    b.Property<Guid?>("AtualizadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Atualizado_Por_Funcionario_Id");
+
+                    b.Property<string>("Bairro")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Bairro");
+
+                    b.Property<string>("BairroNormalizado")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Bairro_Normalizado");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Cep");
+
+                    b.Property<string>("Cidade")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Cidade");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Complemento");
+
+                    b.Property<Guid?>("CriadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Criado_Por_Funcionario_Id");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Atualizacao");
+
+                    b.Property<DateTime?>("DataCancelamento")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Cancelamento");
+
+                    b.Property<DateTime?>("DataConclusao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Conclusao");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Criacao");
+
+                    b.Property<DateTime?>("DataInicio")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Inicio");
+
+                    b.Property<Guid?>("EntregadorId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Entregador_Id");
+
+                    b.Property<string>("MotivoCancelamento")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Motivo_Cancelamento");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Numero");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Observacoes");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Referencia");
+
+                    b.Property<string>("Rua")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Rua");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Status");
+
+                    b.Property<string>("TelefoneContato")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Telefone_Contato");
+
+                    b.Property<Guid>("VendaId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Venda_Id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BairroNormalizado")
+                        .HasDatabaseName("IX_Entregas_Bairro_Normalizado");
+
+                    b.HasIndex("DataCriacao")
+                        .HasDatabaseName("IX_Entregas_Data_Criacao");
+
+                    b.HasIndex("EntregadorId")
+                        .HasDatabaseName("IX_Entregas_Entregador_Id");
+
+                    b.HasIndex("VendaId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Entregas_Venda_Id");
+
+                    b.HasIndex("Status", "DataCriacao")
+                        .HasDatabaseName("IX_Entregas_Status_Data_Criacao");
+
+                    b.ToTable("Entregas", (string)null);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Entregas.Entregador", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Ativo");
+
+                    b.Property<Guid?>("AtualizadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Atualizado_Por_Funcionario_Id");
+
+                    b.Property<Guid?>("CriadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Criado_Por_Funcionario_Id");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Atualizacao");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Criacao");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Nome");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Telefone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .HasDatabaseName("IX_Entregadores_Nome");
+
+                    b.ToTable("Entregadores", (string)null);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Fidelidade.MovimentacaoPontos", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Cliente_Id");
+
+                    b.Property<Guid?>("CriadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Criado_Por_Funcionario_Id");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Criacao");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Descricao");
+
+                    b.Property<string>("Justificativa")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Justificativa");
+
+                    b.Property<int>("Pontos")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Pontos");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Tipo");
+
+                    b.Property<Guid?>("VendaId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Venda_Id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId", "DataCriacao")
+                        .HasDatabaseName("IX_Movimentacoes_Pontos_Cliente_Id_Data_Criacao");
+
+                    b.HasIndex("VendaId", "Tipo")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Movimentacoes_Pontos_Venda_Id_Tipo")
+                        .HasFilter("\"Venda_Id\" IS NOT NULL");
+
+                    b.ToTable("Movimentacoes_Pontos", (string)null);
                 });
 
             modelBuilder.Entity("FornoDigitalDomain.Entities.Funcionarios.Funcionario", b =>
@@ -164,6 +530,87 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasDatabaseName("IX_Funcionarios_Nome_Id");
 
                     b.ToTable("Funcionarios", (string)null);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Ofertas.Oferta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Id");
+
+                    b.Property<Guid?>("AtualizadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Atualizado_Por_Funcionario_Id");
+
+                    b.Property<bool>("Cancelada")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Cancelada");
+
+                    b.Property<Guid?>("CriadoPorFuncionarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Criado_Por_Funcionario_Id");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Atualizacao");
+
+                    b.Property<DateTime?>("DataCancelamento")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Cancelamento");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Data_Criacao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Descricao");
+
+                    b.Property<DateTime>("FimUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Fim");
+
+                    b.Property<DateTime>("InicioUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Inicio");
+
+                    b.Property<long?>("LimitePorCliente")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Limite_Por_Cliente_Milesimos");
+
+                    b.Property<long>("PrecoPromocional")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Preco_Promocional");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Produto_Id");
+
+                    b.Property<long?>("QuantidadeLimite")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Quantidade_Limite_Milesimos");
+
+                    b.Property<long>("QuantidadeVendida")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Quantidade_Vendida_Milesimos");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Titulo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InicioUtc")
+                        .HasDatabaseName("IX_Ofertas_Inicio");
+
+                    b.HasIndex("ProdutoId", "InicioUtc", "FimUtc")
+                        .HasDatabaseName("IX_Ofertas_Produto_Id_Inicio_Fim");
+
+                    b.ToTable("Ofertas", (string)null);
                 });
 
             modelBuilder.Entity("FornoDigitalDomain.Entities.Produtos.Produto", b =>
@@ -245,6 +692,14 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Nome_Produto");
 
+                    b.Property<Guid?>("OfertaId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Oferta_Id");
+
+                    b.Property<long?>("PrecoOriginal")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Preco_Original");
+
                     b.Property<long>("PrecoUnitario")
                         .HasColumnType("INTEGER")
                         .HasColumnName("Preco_Unitario");
@@ -263,6 +718,9 @@ namespace FornoDigitalInfrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OfertaId")
+                        .HasDatabaseName("IX_Itens_Venda_Oferta_Id");
+
                     b.HasIndex("ProdutoId");
 
                     b.HasIndex("VendaId");
@@ -277,9 +735,18 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Id");
 
+                    b.Property<Guid?>("ChaveIdempotencia")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Chave_Idempotencia");
+
                     b.Property<Guid?>("ClienteId")
                         .HasColumnType("TEXT")
                         .HasColumnName("Cliente_Id");
+
+                    b.Property<string>("CodigoCupom")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Codigo_Cupom");
 
                     b.Property<Guid?>("CriadoPorFuncionarioId")
                         .HasColumnType("TEXT")
@@ -293,9 +760,25 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("Desconto");
 
+                    b.Property<long>("DescontoCupom")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Desconto_Cupom");
+
+                    b.Property<long>("DescontoPontos")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Desconto_Pontos");
+
                     b.Property<int>("FormaPagamento")
                         .HasColumnType("INTEGER")
                         .HasColumnName("Forma_Pagamento");
+
+                    b.Property<int>("PontosGanhos")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Pontos_Ganhos");
+
+                    b.Property<int>("PontosResgatados")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Pontos_Resgatados");
 
                     b.Property<long>("Subtotal")
                         .HasColumnType("INTEGER")
@@ -306,6 +789,11 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnName("Total");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ChaveIdempotencia")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Vendas_Chave_Idempotencia")
+                        .HasFilter("\"Chave_Idempotencia\" IS NOT NULL");
 
                     b.HasIndex("ClienteId");
 
@@ -518,6 +1006,57 @@ namespace FornoDigitalInfrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Cupons.UtilizacaoCupom", b =>
+                {
+                    b.HasOne("FornoDigitalDomain.Entities.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FornoDigitalDomain.Entities.Cupons.Cupom", null)
+                        .WithMany()
+                        .HasForeignKey("CupomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FornoDigitalDomain.Entities.Vendas.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Entregas.Entrega", b =>
+                {
+                    b.HasOne("FornoDigitalDomain.Entities.Entregas.Entregador", null)
+                        .WithMany()
+                        .HasForeignKey("EntregadorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FornoDigitalDomain.Entities.Vendas.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Fidelidade.MovimentacaoPontos", b =>
+                {
+                    b.HasOne("FornoDigitalDomain.Entities.Vendas.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("FornoDigitalDomain.Entities.Ofertas.Oferta", b =>
+                {
+                    b.HasOne("FornoDigitalDomain.Entities.Produtos.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FornoDigitalDomain.Entities.Produtos.Produto", b =>
                 {
                     b.OwnsMany("FornoDigitalDomain.Entities.Produtos.CodigoBarrasProduto", "CodigosBarras", b1 =>
@@ -547,6 +1086,11 @@ namespace FornoDigitalInfrastructure.Migrations
 
             modelBuilder.Entity("FornoDigitalDomain.Entities.Vendas.ItemVenda", b =>
                 {
+                    b.HasOne("FornoDigitalDomain.Entities.Ofertas.Oferta", null)
+                        .WithMany()
+                        .HasForeignKey("OfertaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FornoDigitalDomain.Entities.Produtos.Produto", null)
                         .WithMany()
                         .HasForeignKey("ProdutoId")

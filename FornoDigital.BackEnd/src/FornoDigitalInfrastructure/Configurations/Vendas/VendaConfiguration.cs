@@ -54,6 +54,46 @@ namespace FornoDigitalInfrastructure.Configurations.Vendas
                 .HasColumnType("INTEGER")
                 .IsRequired();
 
+            builder.Property(v => v.DescontoCupom)
+                .HasColumnName("Desconto_Cupom")
+                .HasConversion(new DecimalToCentsConverter())
+                .HasColumnType("INTEGER")
+                .IsRequired();
+
+            builder.Property(v => v.DescontoPontos)
+                .HasColumnName("Desconto_Pontos")
+                .HasConversion(new DecimalToCentsConverter())
+                .HasColumnType("INTEGER")
+                .IsRequired();
+
+            // Calculados a partir das demais colunas e dos itens.
+            builder.Ignore(v => v.DescontoManual);
+            builder.Ignore(v => v.DescontoOfertas);
+
+            builder.Property(v => v.CodigoCupom)
+                .HasColumnName("Codigo_Cupom")
+                .HasMaxLength(30)
+                .IsRequired(false);
+
+            builder.Property(v => v.PontosResgatados)
+                .HasColumnName("Pontos_Resgatados")
+                .IsRequired();
+
+            builder.Property(v => v.PontosGanhos)
+                .HasColumnName("Pontos_Ganhos")
+                .IsRequired();
+
+            builder.Property(v => v.ChaveIdempotencia)
+                .HasColumnName("Chave_Idempotencia")
+                .HasColumnType("TEXT")
+                .IsRequired(false);
+
+            // Impede que a mesma tentativa de venda seja gravada duas vezes.
+            builder.HasIndex(v => v.ChaveIdempotencia)
+                .IsUnique()
+                .HasFilter("\"Chave_Idempotencia\" IS NOT NULL")
+                .HasDatabaseName("IX_Vendas_Chave_Idempotencia");
+
             builder.Property(v => v.FormaPagamento)
                 .HasColumnName("Forma_Pagamento")
                 .HasConversion<int>()
