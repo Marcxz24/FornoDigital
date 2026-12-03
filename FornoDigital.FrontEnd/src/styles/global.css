@@ -15,3 +15,6 @@
 @import "../features/indicadores/styles/indicadores.css";
 @import "../features/autenticacao/styles/autenticacao.css";
 @import "../features/funcionarios/styles/funcionarios.css";
+@import "../features/entregas/styles/entregas.css";
+@import "../features/fidelidade/styles/fidelidade.css";
+@import "../features/ofertas/styles/promocoes.css";

@@ -9,6 +9,11 @@ import { ClientesPage } from "../features/clientes/pages/ClientesPage";
 import { CadastrarProdutoPage } from "../features/produtos/pages/CadastrarProdutoPage";
 import { ListarProdutosPage } from "../features/produtos/pages/ListarProdutosPage";
 import { FuncionariosPage } from "../features/funcionarios/pages/FuncionariosPage";
+import { EntregasPage } from "../features/entregas/pages/EntregasPage";
+import { EntregadoresPage } from "../features/entregas/pages/EntregadoresPage";
+import { FidelidadePage } from "../features/fidelidade/pages/FidelidadePage";
+import { OfertasPage } from "../features/ofertas/pages/OfertasPage";
+import { CuponsPage } from "../features/cupons/pages/CuponsPage";
 import { LoginPage } from "../features/autenticacao/pages/LoginPage";
 import { AlterarSenhaPage } from "../features/autenticacao/pages/AlterarSenhaPage";
 import { useAutenticacao } from "../features/autenticacao/hooks/useAutenticacao";
@@ -181,6 +186,16 @@ function AreaAutenticada({ sessao, theme, onToggleTheme }: AreaAutenticadaProps)
           paginaAtiva={paginaAtiva}
           onNavigate={navegar}
         />
+      ) : paginaAtiva === "entregas" ? (
+        <EntregasPage />
+      ) : paginaAtiva === "entregadores" ? (
+        <EntregadoresPage />
+      ) : paginaAtiva === "fidelidade" ? (
+        <FidelidadePage />
+      ) : paginaAtiva === "ofertas" ? (
+        <OfertasPage />
+      ) : paginaAtiva === "cupons" ? (
+        <CuponsPage />
       ) : paginaAtiva === "alterar-senha" ? (
         <AlterarSenhaPage
           obrigatoria={false}

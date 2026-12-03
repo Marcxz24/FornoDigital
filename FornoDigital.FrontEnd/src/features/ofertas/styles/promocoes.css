@@ -1,0 +1,38 @@
+/* Ofertas do dia e cupons */
+.pos-offer-badge {
+  display: inline-block;
+  margin: 0 0.4rem 0 0;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  border-radius: 999px;
+  color: var(--warning);
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.sale-cart-product-name + .pos-offer-badge,
+th .pos-offer-badge {
+  display: inline-block;
+  margin: 0.25rem 0 0 0.4rem;
+}
+
+.pos-offer-price s,
+.sale-original-price {
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 400;
+}
+
+.sale-summary-discount dd {
+  color: var(--success);
+}
+
+.sale-form-note-warning {
+  color: var(--warning);
+}
+
+.sale-form-note-success {
+  color: var(--success);
+}

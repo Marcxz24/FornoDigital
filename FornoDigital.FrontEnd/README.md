@@ -80,8 +80,15 @@ FornoDigital.FrontEnd/
 │   ├── App/
 │   ├── assets/
 │   ├── features/
+│   │   ├── autenticacao/
 │   │   ├── clientes/
+│   │   ├── cupons/
 │   │   ├── dashboard/
+│   │   ├── entregas/
+│   │   ├── fidelidade/
+│   │   ├── funcionarios/
+│   │   ├── indicadores/
+│   │   ├── ofertas/
 │   │   ├── produtos/
 │   │   └── vendas/
 │   │
@@ -389,11 +396,13 @@ vendas/
 │   ├── NewSaleForm.tsx
 │   ├── ProductSearch.tsx
 │   ├── SaleCart.tsx
+│   ├── SaleDelivery.tsx
 │   ├── SaleDetails.tsx
 │   ├── SaleSummary.tsx
 │   └── SalesList.tsx
 │
 ├── hooks/
+│   ├── usePrecificacaoVenda.ts
 │   └── useVendasData.ts
 │
 ├── pages/
@@ -403,8 +412,11 @@ vendas/
 │   ├── pos.css
 │   └── sales.css
 │
-└── types/
-    └── venda.ts
+├── types/
+│   └── venda.ts
+│
+└── utils/
+    └── entregaFormulario.ts
 ```
 
 Responsabilidades:
@@ -415,6 +427,36 @@ Responsabilidades:
 - Apresentação de valores e resumo da operação.
 - Registro de vendas.
 - Consulta e visualização das vendas realizadas.
+- Cupom de desconto, uso de pontos de fidelidade e dados da entrega no caixa.
+
+Os valores do caixa (preço de cada item, ofertas do dia, cupom, desconto manual, pontos e total) são calculados pela API em `POST /api/vendas/calcular`. O hook `usePrecificacaoVenda` pede o cálculo a cada alteração do carrinho ou dos descontos (com uma pequena pausa) e a tela apenas exibe o resultado: o frontend não calcula preços nem descontos. No registro, a API recalcula tudo.
+
+Cada tentativa de venda envia uma `chaveIdempotencia` (gerada com `crypto.randomUUID()`). Se o envio for repetido após uma falha de rede, a API devolve a mesma venda em vez de duplicá-la. A chave muda somente depois de uma venda registrada com sucesso.
+
+A busca de produtos destaca os produtos com oferta ativa (`GET /api/ofertas/vigentes`). O detalhe da venda mostra a origem de cada desconto, os pontos e a entrega, quando houver.
+
+#### Entregas
+
+`src/features/entregas/`
+
+- `pages/EntregasPage.tsx`: listagem paginada com busca, filtros (status, bairro, entregador e período), atribuição de entregador, início, conclusão e cancelamento (com motivo), e o resumo por bairro e por entregador.
+- `pages/EntregadoresPage.tsx`: cadastro, edição, ativação e desativação de entregadores (sem acesso ao sistema).
+- `components/ListaEntregas.tsx` e `components/ResumoEntregasPainel.tsx`.
+- `types/entrega.ts`: tipos, nomes dos status e `codigoCurtoVenda` (identificação curta da venda: os 8 primeiros caracteres do identificador).
+
+#### Fidelidade
+
+`src/features/fidelidade/`
+
+- `pages/FidelidadePage.tsx`: regras em vigor e clientes com saldo de pontos.
+- `components/ExtratoFidelidadePainel.tsx`: extrato do cliente e, para Administrador e Gerente, o ajuste manual com justificativa.
+
+#### Ofertas do dia e cupons
+
+`src/features/ofertas/` e `src/features/cupons/`
+
+- `OfertasPage.tsx` e `OfertaForm.tsx`: listagem por situação, cadastro, edição e cancelamento de ofertas. O Caixa e o Estoquista apenas consultam.
+- `CuponsPage.tsx`, `CupomForm.tsx` e `UtilizacoesCupomPainel.tsx`: listagem por situação, cadastro, edição, ativação/desativação e histórico de uso. Somente Administrador e Gerente.
 
 ---
 
@@ -435,6 +477,10 @@ api/
 ├── clientesApi.ts
 ├── funcionariosApi.ts
 ├── indicadoresApi.ts
+├── cuponsApi.ts
+├── entregasApi.ts
+├── fidelidadeApi.ts
+├── ofertasApi.ts
 ├── produtosApi.ts
 └── vendasApi.ts
 ```
@@ -446,6 +492,7 @@ Centraliza as requisições HTTP realizadas pela aplicação.
 Disponibiliza funções genéricas:
 
 - `getJson<T>()`
+- `getJsonOuNulo<T>()` (devolve `null` quando a API responde 204)
 - `postJson<TRequest, TResponse>()`
 - `putJson<TRequest, TResponse>()`
 - `patchJson<TRequest, TResponse>()`
@@ -487,7 +534,11 @@ Centraliza as chamadas HTTP relacionadas aos produtos.
 
 #### vendasApi.ts
 
-Centraliza as chamadas HTTP relacionadas às vendas.
+Centraliza as chamadas HTTP relacionadas às vendas, incluindo o cálculo da prévia (`calcularVenda`).
+
+#### entregasApi.ts, fidelidadeApi.ts, ofertasApi.ts e cuponsApi.ts
+
+Centralizam as chamadas HTTP de entregas e entregadores, do programa de fidelidade, das ofertas do dia e dos cupons.
 
 A separação evita que os componentes precisem conhecer diretamente os detalhes de comunicação com a API.
 
@@ -527,6 +578,7 @@ Componentes reutilizáveis para representar estados comuns da interface:
 - `EmptyState`: apresentação de conteúdo vazio.
 - `ErrorState`: apresentação de erros.
 - `LoadingState`: apresentação de carregamento.
+- `CabecalhoPagina`: cabeçalho padrão das telas de gestão.
 
 #### Utils
 
@@ -534,7 +586,8 @@ Funções auxiliares reutilizáveis:
 
 - `formatCurrency.ts`: formatação de valores monetários.
 - `formatDate.ts`: formatação de datas.
-- `notificacoes.ts`: notificações e confirmações com SweetAlert2.
+- `notificacoes.ts`: notificações, confirmações e pedido de texto obrigatório (`solicitarTexto`, usado no motivo do cancelamento de entregas) com SweetAlert2.
+- `dataHora.ts`: conversão entre campos de data/hora do navegador e datas UTC da API.
 - `unidadeMedida.ts`: funções relacionadas às unidades de medida.
 
 ---

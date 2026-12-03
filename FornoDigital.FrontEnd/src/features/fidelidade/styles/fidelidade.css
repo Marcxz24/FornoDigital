@@ -1,0 +1,65 @@
+/* Programa de fidelidade */
+.loyalty-rules {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 0.75rem;
+  background: var(--accent-soft);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.loyalty-adjust {
+  display: grid;
+  grid-template-columns: auto minmax(7rem, 10rem) minmax(14rem, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1.25rem;
+}
+
+.loyalty-positive {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.loyalty-negative {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Pontos no caixa */
+.sale-loyalty {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+}
+
+.sale-loyalty-balance {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.sale-loyalty-input {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sale-loyalty-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sale-loyalty-input .sale-secondary-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .loyalty-adjust {
+    grid-template-columns: 1fr;
+  }
+}

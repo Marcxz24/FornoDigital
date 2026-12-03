@@ -1,6 +1,7 @@
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import type { Produto } from "../../produtos/types/produto";
+import type { PrecificacaoVenda } from "../types/venda";
 
 export interface ItemCarrinho {
   produto: Produto;
@@ -9,12 +10,18 @@ export interface ItemCarrinho {
 
 interface SaleCartProps {
   itens: ItemCarrinho[];
+  /** Valores calculados pela API; null enquanto não houver cálculo. */
+  precificacao: PrecificacaoVenda | null;
   onAlterarQuantidade: (produtoId: string, quantidade: string) => void;
   onRemoverProduto: (produtoId: string) => void;
 }
 
+/**
+ * Carrinho do caixa. Os subtotais exibidos vêm do cálculo da API.
+ */
 export function SaleCart({
   itens,
+  precificacao,
   onAlterarQuantidade,
   onRemoverProduto,
 }: SaleCartProps) {
@@ -58,7 +65,7 @@ export function SaleCart({
                 <th scope="col">Produto</th>
                 <th scope="col">Preço unitário</th>
                 <th scope="col">Quantidade</th>
-                <th scope="col">Subtotal estimado</th>
+                <th scope="col">Subtotal</th>
                 <th scope="col">
                   <span className="visually-hidden">Ações</span>
                 </th>
@@ -67,11 +74,14 @@ export function SaleCart({
 
             <tbody>
               {itens.map(({ produto, quantidade }) => {
-                const quantidadeNumerica = Number(quantidade);
+                // Linhas calculadas pela API para o produto (preço normal e/ou oferta).
+                const linhas =
+                  precificacao?.itens.filter((linha) => linha.produtoId === produto.id) ?? [];
                 const subtotal =
-                  Number.isFinite(quantidadeNumerica) && quantidadeNumerica > 0
-                    ? produto.preco * quantidadeNumerica
-                    : 0;
+                  linhas.length > 0
+                    ? linhas.reduce((total, linha) => total + linha.subtotal, 0)
+                    : null;
+                const linhaOferta = linhas.find((linha) => linha.ofertaId !== null);
 
                 return (
                   <tr key={produto.id}>
@@ -79,6 +89,12 @@ export function SaleCart({
                       <span className="sale-cart-product-name">
                         {produto.nome}
                       </span>
+                      {linhaOferta && (
+                        <span className="pos-offer-badge" title={linhaOferta.tituloOferta ?? undefined}>
+                          Oferta: {formatCurrency(linhaOferta.precoUnitario)} em{" "}
+                          {linhaOferta.quantidade.toLocaleString("pt-BR")} un.
+                        </span>
+                      )}
                       <span className="sale-cart-product-stock">
                         {produto.controlaEstoque
                           ? `Estoque: ${produto.quantidadeEstoque ?? 0}`
@@ -107,7 +123,7 @@ export function SaleCart({
                       />
                     </td>
 
-                    <td>{formatCurrency(subtotal)}</td>
+                    <td>{subtotal === null ? "—" : formatCurrency(subtotal)}</td>
 
                     <td>
                       <button

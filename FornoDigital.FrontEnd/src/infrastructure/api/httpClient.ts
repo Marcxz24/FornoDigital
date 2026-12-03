@@ -163,6 +163,25 @@ export function getJson<T>(path: string): Promise<T> {
 }
 
 /**
+ * Realiza uma requisição GET que pode não ter conteúdo:
+ * devolve null quando a API responde 204 (No Content).
+ */
+export async function getJsonOuNulo<T>(path: string): Promise<T | null> {
+  const response = await send(path, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  return (await response.json()) as T;
+}
+
+/**
  * Realiza uma requisição POST enviando o corpo como JSON e esperando JSON na resposta.
  */
 export function postJson<TRequest, TResponse>(

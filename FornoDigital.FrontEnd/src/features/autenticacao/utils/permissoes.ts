@@ -17,6 +17,11 @@ const PERMISSAO_POR_PAGINA: Record<AppPage, Permissao | null> = {
   "listar-produtos": "ConsultarProdutos",
   "cadastrar-funcionario": "GerenciarFuncionarios",
   "listar-funcionarios": "ConsultarFuncionarios",
+  entregas: "ConsultarEntregas",
+  entregadores: "GerenciarEntregadores",
+  fidelidade: "ConsultarFidelidade",
+  ofertas: "ConsultarOfertas",
+  cupons: "GerenciarCupons",
   "alterar-senha": null,
 };
 

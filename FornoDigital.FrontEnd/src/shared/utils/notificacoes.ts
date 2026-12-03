@@ -87,3 +87,41 @@ export async function confirmarAcao(
 
   return resultado.isConfirmed;
 }
+/**
+ * Abre um diálogo que pede um texto obrigatório (por exemplo, o motivo de um cancelamento).
+ * Retorna o texto digitado, sem espaços externos, ou null quando a pessoa cancela.
+ */
+export async function solicitarTexto(
+  titulo: string,
+  texto: string,
+  opcoes: { rotulo: string; tamanhoMaximo: number; mensagemObrigatoria: string },
+): Promise<string | null> {
+  const cores = obterCoresNotificacao();
+
+  const resultado = await Swal.fire({
+    title: titulo,
+    text: texto,
+    input: "textarea",
+    inputLabel: opcoes.rotulo,
+    inputAttributes: { maxlength: String(opcoes.tamanhoMaximo) },
+    inputValidator: (valor) => (valor.trim() ? undefined : opcoes.mensagemObrigatoria),
+    showCancelButton: true,
+    confirmButtonColor: cores.destaque,
+    cancelButtonColor: cores.perigo,
+    confirmButtonText: "Confirmar",
+    cancelButtonText: "Voltar",
+    background: cores.fundo,
+    color: cores.texto,
+    reverseButtons: true,
+    customClass: {
+      popup: "forno-alert-dialog",
+      title: "forno-alert-title",
+      confirmButton: "forno-alert-confirm",
+      cancelButton: "forno-alert-cancel",
+    },
+  });
+
+  return resultado.isConfirmed && typeof resultado.value === "string"
+    ? resultado.value.trim()
+    : null;
+}

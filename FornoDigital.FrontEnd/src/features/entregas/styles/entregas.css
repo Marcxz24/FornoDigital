@@ -1,0 +1,162 @@
+/* Telas de entregas e entregadores: reaproveitam o layout de Clientes e a grid compartilhada */
+.delivery-page .client-form-field select,
+.promotions-page .client-form-field select,
+.delivery-courier-select {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.delivery-courier-select {
+  min-width: 10rem;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+.delivery-tabs {
+  margin-bottom: 1rem;
+}
+
+.delivery-filters {
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) repeat(4, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.delivery-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.delivery-action {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.delivery-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.delivery-summary-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.delivery-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.delivery-link-button:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1100px) {
+  .delivery-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .delivery-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Seção de entrega no caixa */
+.pos-delivery-panel {
+  padding: 1.1rem 1.25rem;
+}
+
+.sale-delivery-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sale-delivery-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.sale-delivery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.sale-delivery-toggle input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--accent);
+}
+
+.sale-delivery-fill {
+  margin-top: 0.9rem;
+}
+
+.sale-delivery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.sale-delivery-wide {
+  grid-column: 1 / -1;
+}
+
+.sale-delivery-grid textarea {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  resize: vertical;
+}
+
+.sale-delivery-info {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.sale-delivery-info p {
+  margin: 0.2rem 0;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 900px) {
+  .sale-delivery-grid {
+    grid-template-columns: 1fr;
+  }
+}

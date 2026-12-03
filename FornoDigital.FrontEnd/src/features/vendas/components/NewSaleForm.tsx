@@ -1,14 +1,28 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Cliente } from "../../clientes/types/cliente";
 import type { Produto } from "../../produtos/types/produto";
+import type { Oferta } from "../../ofertas/types/oferta";
+import type { Entregador } from "../../entregas/types/entrega";
+import { useAutenticacao } from "../../autenticacao/hooks/useAutenticacao";
+import { listarOfertasVigentes } from "../../../infrastructure/api/ofertasApi";
+import { listarEntregadores } from "../../../infrastructure/api/entregasApi";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { ErrorState } from "../../../shared/components/ErrorState";
 import { LoadingState } from "../../../shared/components/LoadingState";
 import { notificar } from "../../../shared/utils/notificacoes";
+import { usePrecificacaoVenda } from "../hooks/usePrecificacaoVenda";
 import { ProductSearch } from "./ProductSearch";
 import { SaleCart, type ItemCarrinho } from "./SaleCart";
+import { SaleDelivery } from "./SaleDelivery";
+import {
+  CAMPOS_OBRIGATORIOS_ENTREGA,
+  ENTREGA_VAZIA,
+  type DadosEntregaFormulario,
+} from "../utils/entregaFormulario";
 import { SaleSummary } from "./SaleSummary";
 import type {
+  CalcularVendaRequest,
+  DadosEntregaRequest,
   FormaPagamentoCodigo,
   RegistrarVendaRequest,
   Venda,
@@ -28,8 +42,32 @@ interface NewSaleFormProps {
 }
 
 /**
- * Apresenta o formulário de venda, calcula estimativas e coordena
- * a seleção de produtos antes de enviar a requisição ao componente responsável.
+ * Gera a chave que identifica uma tentativa de venda. Se o envio for repetido
+ * (por exemplo, após falha de rede), a API devolve a mesma venda em vez de duplicá-la.
+ */
+function novaChaveIdempotencia(): string {
+  return crypto.randomUUID();
+}
+
+/**
+ * Converte um texto em número inteiro não negativo; vazio vale zero.
+ */
+function lerInteiro(texto: string): number {
+  const valor = Number(texto);
+
+  return Number.isInteger(valor) && valor > 0 ? valor : 0;
+}
+
+function textoOuNulo(texto: string): string | null {
+  const valor = texto.trim();
+
+  return valor === "" ? null : valor;
+}
+
+/**
+ * Apresenta o caixa: produtos, carrinho, entrega e resumo.
+ * Os valores (ofertas, cupom, pontos e total) são calculados pela API
+ * a cada alteração; o frontend apenas exibe o resultado.
  */
 export function NewSaleForm({
   clientes,
@@ -43,27 +81,56 @@ export function NewSaleForm({
   onSuccess,
   onCancel,
 }: NewSaleFormProps) {
+  const { possuiPermissao } = useAutenticacao();
+  const podeVerOfertas = possuiPermissao("ConsultarOfertas");
+  const podeVerEntregadores = possuiPermissao("ConsultarEntregas");
+
   const [clienteId, setClienteId] = useState("");
   const [itensCarrinho, setItensCarrinho] = useState<ItemCarrinho[]>([]);
   const [desconto, setDesconto] = useState("0");
+  const [codigoCupom, setCodigoCupom] = useState("");
+  const [pontos, setPontos] = useState("");
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamentoCodigo | "">("");
+  const [entregaAtiva, setEntregaAtiva] = useState(false);
+  const [entrega, setEntrega] = useState<DadosEntregaFormulario>(ENTREGA_VAZIA);
+  const [ofertas, setOfertas] = useState<Oferta[]>([]);
+  const [entregadores, setEntregadores] = useState<Entregador[]>([]);
   const submissaoEmAndamento = useRef(false);
+  const chaveIdempotencia = useRef(novaChaveIdempotencia());
+
+  // Ofertas ativas (somente para destacar o preço na busca) e entregadores ativos.
+  useEffect(() => {
+    let ativo = true;
+
+    if (podeVerOfertas) {
+      listarOfertasVigentes().then(
+        (lista) => ativo && setOfertas(lista),
+        () => undefined,
+      );
+    }
+
+    if (podeVerEntregadores) {
+      listarEntregadores(true).then(
+        (lista) => ativo && setEntregadores(lista),
+        () => undefined,
+      );
+    }
+
+    return () => {
+      ativo = false;
+    };
+  }, [podeVerOfertas, podeVerEntregadores]);
+
+  const ofertasPorProduto = useMemo(
+    () => new Map(ofertas.map((oferta) => [oferta.produtoId, oferta])),
+    [ofertas],
+  );
 
   const produtosDisponiveis = produtos.filter(
     (produto) =>
       produto.disponivel &&
       (!produto.controlaEstoque || (produto.quantidadeEstoque ?? 0) > 0),
   );
-
-  const subtotalEstimado = itensCarrinho.reduce((subtotal, item) => {
-    const quantidade = Number(item.quantidade);
-
-    if (!Number.isFinite(quantidade) || quantidade <= 0) {
-      return subtotal;
-    }
-
-    return subtotal + item.produto.preco * quantidade;
-  }, 0);
 
   const quantidadeTotal = itensCarrinho.reduce((total, item) => {
     const quantidade = Number(item.quantidade);
@@ -75,16 +142,63 @@ export function NewSaleForm({
 
   const descontoNumerico = Number(desconto);
   const descontoValido =
-    Number.isFinite(descontoNumerico) && descontoNumerico >= 0;
-  const totalEstimado = descontoValido
-    ? Math.max(0, subtotalEstimado - descontoNumerico)
-    : 0;
+    desconto.trim() === "" || (Number.isFinite(descontoNumerico) && descontoNumerico >= 0);
+  const pontosNumerico = lerInteiro(pontos);
+
+  // Pedido de cálculo: só é enviado quando todos os itens têm quantidade válida.
+  const itensValidos = itensCarrinho.every((item) => {
+    const quantidade = Number(item.quantidade);
+    return Number.isFinite(quantidade) && quantidade > 0;
+  });
+
+  const pedidoCalculo: CalcularVendaRequest | null =
+    itensCarrinho.length > 0 && itensValidos && descontoValido
+      ? {
+          clienteId: clienteId || null,
+          itens: itensCarrinho.map((item) => ({
+            produtoId: item.produto.id,
+            quantidade: Number(item.quantidade),
+          })),
+          codigoCupom: textoOuNulo(codigoCupom),
+          desconto: desconto.trim() === "" ? 0 : descontoNumerico,
+          pontosResgatar: clienteId ? pontosNumerico : 0,
+        }
+      : null;
+
+  const calculo = usePrecificacaoVenda(pedidoCalculo);
+  const precificacao = pedidoCalculo ? calculo.dados : null;
+
+  /**
+   * Troca o cliente. Os pontos digitados pertencem ao cliente anterior e são limpos.
+   */
+  function alterarCliente(novoClienteId: string) {
+    setClienteId(novoClienteId);
+    setPontos("");
+  }
+
+  /**
+   * Preenche a entrega com o endereço e o telefone do cadastro do cliente.
+   */
+  function usarEnderecoCliente() {
+    const cliente = clientes.find((item) => item.id === clienteId);
+
+    if (!cliente) {
+      return;
+    }
+
+    setEntrega((atual) => ({
+      ...atual,
+      rua: cliente.endereco ?? atual.rua,
+      numero: cliente.numeroCasa ?? atual.numero,
+      bairro: cliente.bairro ?? atual.bairro,
+      cidade: cliente.cidade ?? atual.cidade,
+      telefoneContato: cliente.telefone ?? atual.telefoneContato,
+    }));
+  }
 
   /**
    * Adiciona um produto ao carrinho ou incrementa sua quantidade.
    * Quando há controle de estoque, não permite ultrapassar a quantidade disponível.
-   * A verificação ocorre fora do atualizador de estado para que a notificação
-   * seja exibida uma única vez.
    */
   function adicionarProduto(produto: Produto) {
     const itemExistente = itensCarrinho.find(
@@ -120,9 +234,6 @@ export function NewSaleForm({
     );
   }
 
-  /**
-   * Atualiza a quantidade digitada para o produto correspondente.
-   */
   function alterarQuantidade(produtoId: string, quantidade: string) {
     setItensCarrinho((atuais) =>
       atuais.map((item) =>
@@ -131,9 +242,6 @@ export function NewSaleForm({
     );
   }
 
-  /**
-   * Remove do carrinho o produto identificado pelo ID.
-   */
   function removerProduto(produtoId: string) {
     setItensCarrinho((atuais) =>
       atuais.filter((item) => item.produto.id !== produtoId),
@@ -141,9 +249,32 @@ export function NewSaleForm({
   }
 
   /**
-   * Valida os dados e envia a venda. A trava impede envios repetidos;
-   * após confirmação da API, limpa carrinho, cliente e desconto.
-   * As falhas de validação são apresentadas com notificações SweetAlert2.
+   * Monta os dados da entrega ou devolve a mensagem do primeiro campo obrigatório vazio.
+   */
+  function montarEntrega(): DadosEntregaRequest | string {
+    const faltando = CAMPOS_OBRIGATORIOS_ENTREGA.find(({ campo }) => entrega[campo].trim() === "");
+
+    if (faltando) {
+      return `Informe ${faltando.rotulo} da entrega.`;
+    }
+
+    return {
+      cep: textoOuNulo(entrega.cep),
+      rua: entrega.rua.trim(),
+      numero: entrega.numero.trim(),
+      complemento: textoOuNulo(entrega.complemento),
+      bairro: entrega.bairro.trim(),
+      cidade: entrega.cidade.trim(),
+      referencia: textoOuNulo(entrega.referencia),
+      telefoneContato: entrega.telefoneContato.trim(),
+      observacoes: textoOuNulo(entrega.observacoes),
+      entregadorId: entrega.entregadorId || null,
+    };
+  }
+
+  /**
+   * Valida o preenchimento e envia a venda. A API recalcula todos os valores;
+   * a trava e a chave de idempotência impedem vendas duplicadas.
    */
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,15 +284,17 @@ export function NewSaleForm({
     }
 
     if (produtosLoading || produtosError !== null) {
-      void notificar(
-        "warning",
-        "Aguarde o carregamento dos produtos antes de registrar.",
-      );
+      void notificar("warning", "Aguarde o carregamento dos produtos antes de registrar.");
       return;
     }
 
     if (itensCarrinho.length === 0) {
       void notificar("warning", "Adicione pelo menos um produto à venda.");
+      return;
+    }
+
+    if (!itensValidos) {
+      void notificar("warning", "Informe quantidades maiores que zero para todos os produtos.");
       return;
     }
 
@@ -175,41 +308,46 @@ export function NewSaleForm({
       return;
     }
 
-    const itens: RegistrarVendaRequest["itens"] = [];
+    if (!calculo.atualizado || calculo.erro !== null) {
+      void notificar(
+        "warning",
+        calculo.erro ?? "Aguarde o cálculo dos valores antes de registrar.",
+      );
+      return;
+    }
 
-    for (const item of itensCarrinho) {
-      const quantidade = Number(item.quantidade);
+    if (precificacao?.mensagemCupom && codigoCupom.trim()) {
+      void notificar("warning", `Cupom não aplicado: ${precificacao.mensagemCupom} Remova o código para continuar.`);
+      return;
+    }
 
-      if (!Number.isFinite(quantidade) || quantidade <= 0) {
-        void notificar(
-          "warning",
-          `Informe uma quantidade maior que zero para "${item.produto.nome}".`,
-        );
+    if (precificacao?.mensagemPontos && pontosNumerico > 0) {
+      void notificar("warning", precificacao.mensagemPontos);
+      return;
+    }
+
+    let dadosEntrega: DadosEntregaRequest | null = null;
+
+    if (entregaAtiva) {
+      const resultado = montarEntrega();
+
+      if (typeof resultado === "string") {
+        void notificar("warning", resultado);
         return;
       }
 
-      if (
-        item.produto.controlaEstoque &&
-        quantidade > (item.produto.quantidadeEstoque ?? 0)
-      ) {
-        void notificar(
-          "warning",
-          `A quantidade de "${item.produto.nome}" excede o estoque disponível.`,
-        );
-        return;
-      }
-
-      itens.push({
-        produtoId: item.produto.id,
-        quantidade,
-      });
+      dadosEntrega = resultado;
     }
 
     const request: RegistrarVendaRequest = {
       clienteId: clienteId || null,
-      itens,
-      desconto: descontoNumerico,
+      itens: pedidoCalculo!.itens,
+      desconto: pedidoCalculo!.desconto,
       formaPagamento,
+      codigoCupom: pedidoCalculo!.codigoCupom,
+      pontosResgatar: pedidoCalculo!.pontosResgatar,
+      entrega: dadosEntrega,
+      chaveIdempotencia: chaveIdempotencia.current,
     };
 
     submissaoEmAndamento.current = true;
@@ -220,12 +358,18 @@ export function NewSaleForm({
       setClienteId("");
       setItensCarrinho([]);
       setDesconto("0");
+      setCodigoCupom("");
+      setPontos("");
       setFormaPagamento("");
+      setEntregaAtiva(false);
+      setEntrega(ENTREGA_VAZIA);
+      // A próxima venda é uma nova tentativa.
+      chaveIdempotencia.current = novaChaveIdempotencia();
 
       onSuccess(vendaRegistrada);
     } catch {
       // A página apresenta a falha usando uma notificação SweetAlert2.
-      // A venda permanece preenchida para permitir uma nova tentativa.
+      // A venda permanece preenchida (com a mesma chave) para uma nova tentativa.
     } finally {
       submissaoEmAndamento.current = false;
     }
@@ -247,6 +391,7 @@ export function NewSaleForm({
             <ProductSearch
               produtos={produtosDisponiveis}
               onSelectProduto={adicionarProduto}
+              ofertasPorProduto={ofertasPorProduto}
             />
           )}
         </div>
@@ -254,8 +399,21 @@ export function NewSaleForm({
         <div className="panel pos-cart-panel">
           <SaleCart
             itens={itensCarrinho}
+            precificacao={precificacao}
             onAlterarQuantidade={alterarQuantidade}
             onRemoverProduto={removerProduto}
+          />
+        </div>
+
+        <div className="panel pos-delivery-panel">
+          <SaleDelivery
+            ativa={entregaAtiva}
+            onAtivaChange={setEntregaAtiva}
+            dados={entrega}
+            onChange={setEntrega}
+            entregadores={entregadores}
+            onUsarEnderecoCliente={clienteId ? usarEnderecoCliente : undefined}
+            desabilitado={registrando}
           />
         </div>
       </div>
@@ -265,12 +423,17 @@ export function NewSaleForm({
         clientesLoading={clientesLoading}
         clientesError={clientesError}
         clienteId={clienteId}
-        onClienteChange={setClienteId}
+        onClienteChange={alterarCliente}
         desconto={desconto}
         onDescontoChange={setDesconto}
+        codigoCupom={codigoCupom}
+        onCodigoCupomChange={setCodigoCupom}
+        pontos={pontos}
+        onPontosChange={setPontos}
         quantidadeItens={quantidadeTotal}
-        subtotalEstimado={subtotalEstimado}
-        totalEstimado={totalEstimado}
+        precificacao={precificacao}
+        calculando={pedidoCalculo !== null && calculo.calculando}
+        erroCalculo={calculo.erro}
         registrando={registrando}
         submitDesabilitado={
           itensCarrinho.length === 0 ||

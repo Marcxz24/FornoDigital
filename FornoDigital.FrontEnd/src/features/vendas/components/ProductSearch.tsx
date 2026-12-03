@@ -1,11 +1,14 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Produto } from "../../produtos/types/produto";
+import type { Oferta } from "../../ofertas/types/oferta";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import { formatUnidadeMedida } from "../../../shared/utils/unidadeMedida";
 
 interface ProductSearchProps {
   produtos: Produto[];
   onSelectProduto: (produto: Produto) => void;
+  /** Ofertas ativas por produto, usadas apenas para destacar o preço promocional. */
+  ofertasPorProduto?: ReadonlyMap<string, Oferta>;
 }
 
 const formatarQuantidade = new Intl.NumberFormat("pt-BR", {
@@ -39,6 +42,7 @@ function normalizarCodigoBarras(codigo: string): string {
 export function ProductSearch({
   produtos,
   onSelectProduto,
+  ofertasPorProduto,
 }: ProductSearchProps) {
   const [busca, setBusca] = useState("");
   const campoBuscaRef = useRef<HTMLInputElement>(null);
@@ -172,6 +176,7 @@ export function ProductSearch({
             const situacaoEstoque = produto.controlaEstoque
               ? `Em estoque: ${formatarQuantidade.format(quantidadeEstoque)}`
               : "Estoque não controlado";
+            const oferta = ofertasPorProduto?.get(produto.id);
 
             return (
               <li key={produto.id}>
@@ -191,9 +196,17 @@ export function ProductSearch({
                     </span>
                   </span>
 
-                  <span className="product-search-result-price">
-                    {formatCurrency(produto.preco)}
-                  </span>
+                  {oferta ? (
+                    <span className="product-search-result-price pos-offer-price">
+                      <span className="pos-offer-badge">Oferta</span>
+                      <s>{formatCurrency(produto.preco)}</s>{" "}
+                      {formatCurrency(oferta.precoPromocional)}
+                    </span>
+                  ) : (
+                    <span className="product-search-result-price">
+                      {formatCurrency(produto.preco)}
+                    </span>
+                  )}
                 </button>
               </li>
             );

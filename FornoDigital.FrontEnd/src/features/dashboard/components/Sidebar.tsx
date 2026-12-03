@@ -13,6 +13,11 @@ export type AppPage =
   | "indicadores"
   | "cadastrar-funcionario"
   | "listar-funcionarios"
+  | "entregas"
+  | "entregadores"
+  | "fidelidade"
+  | "ofertas"
+  | "cupons"
   | "alterar-senha";
 
 interface SidebarProps {
@@ -95,6 +100,54 @@ const navigationItems: NavigationItem[] = [
     ],
   },
   {
+    label: "Entregas",
+    href: "#deliveries",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h11v10H3z" />
+        <path d="M14 10h4l3 3v3h-7" />
+        <circle cx="7" cy="17.5" r="1.8" />
+        <circle cx="17" cy="17.5" r="1.8" />
+      </svg>
+    ),
+    active: false,
+    children: [
+      {
+        label: "Acompanhar Entregas",
+        href: "#deliveries-list",
+        page: "entregas",
+      },
+      {
+        label: "Entregadores",
+        href: "#couriers",
+        page: "entregadores",
+      },
+    ],
+  },
+  {
+    label: "Promoções",
+    href: "#promotions",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3.5 12.5 12 4h8v8l-8.5 8.5a1.4 1.4 0 0 1-2 0l-6-6a1.4 1.4 0 0 1 0-2Z" />
+        <circle cx="16" cy="8" r="1.4" />
+      </svg>
+    ),
+    active: false,
+    children: [
+      {
+        label: "Ofertas do Dia",
+        href: "#offers",
+        page: "ofertas",
+      },
+      {
+        label: "Cupons",
+        href: "#coupons",
+        page: "cupons",
+      },
+    ],
+  },
+  {
     label: "Clientes",
     href: "#clients",
     icon: (
@@ -118,6 +171,17 @@ const navigationItems: NavigationItem[] = [
         page: "listar-clientes",
       },
     ],
+  },
+  {
+    label: "Fidelidade",
+    href: "#loyalty",
+    page: "fidelidade",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" />
+      </svg>
+    ),
+    active: false,
   },
   {
     label: "Produtos",

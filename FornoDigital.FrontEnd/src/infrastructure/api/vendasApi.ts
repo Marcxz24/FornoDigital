@@ -1,4 +1,6 @@
 import type {
+  CalcularVendaRequest,
+  PrecificacaoVenda,
   RegistrarVendaRequest,
   Venda,
 } from "../../features/vendas/types/venda";
@@ -28,6 +30,18 @@ export function registrarVenda(
 ): Promise<Venda> {
   return postJson<RegistrarVendaRequest, Venda>(
     "/api/vendas/registrar",
+    request,
+  );
+}
+/**
+ * Calcula a prévia da venda (ofertas, cupom, desconto manual, pontos e total)
+ * sem registrá-la. São os valores exibidos no caixa.
+ */
+export function calcularVenda(
+  request: CalcularVendaRequest,
+): Promise<PrecificacaoVenda> {
+  return postJson<CalcularVendaRequest, PrecificacaoVenda>(
+    "/api/vendas/calcular",
     request,
   );
 }

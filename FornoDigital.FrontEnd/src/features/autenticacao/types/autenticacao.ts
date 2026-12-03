@@ -27,7 +27,15 @@ export type Permissao =
   | "ExcluirClientes"
   | "ConsultarProdutos"
   | "EditarProdutos"
-  | "AlterarDisponibilidadeProdutos";
+  | "AlterarDisponibilidadeProdutos"
+  | "ConsultarEntregas"
+  | "AtualizarEntregas"
+  | "GerenciarEntregadores"
+  | "ConsultarFidelidade"
+  | "AjustarPontos"
+  | "ConsultarOfertas"
+  | "GerenciarOfertas"
+  | "GerenciarCupons";
 
 /**
  * Dados da sessão atual devolvidos pela API. Não contém senha nem token:
