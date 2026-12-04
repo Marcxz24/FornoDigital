@@ -1,4 +1,5 @@
-﻿using FornoDigitalApplication.Common.Paginacao;
+﻿using System.Linq.Expressions;
+using FornoDigitalApplication.Common.Paginacao;
 using FornoDigitalApplication.Produtos.ListarProdutosPaginado;
 using FornoDigitalDomain.Entities.Produtos;
 using FornoDigitalInfrastructure.Data;
@@ -15,6 +16,25 @@ namespace FornoDigitalInfrastructure.Repositories.Produtos
     public sealed class ProdutoConsultaRepository : IProdutoConsultaRepository
     {
         private readonly FornoDigitalDbContext _context;
+
+        // Projeção usada pela listagem paginada e pela lista de favoritos.
+        private static readonly Expression<Func<Produto, ProdutoListagemItem>> ProjetarItem =
+            produto => new ProdutoListagemItem(
+                produto.Id,
+                produto.Nome,
+                produto.Descricao,
+                produto.Preco,
+                produto.Disponivel,
+                produto.Favorito,
+                produto.UnidadeMedida,
+                produto.ControlaEstoque,
+                produto.QuantidadeEstoque,
+                produto.CodigosBarras
+                    .OrderBy(codigo => codigo.CodigoBarras)
+                    .Select(codigo => codigo.CodigoBarras)
+                    .ToList(),
+                produto.DataCriacao,
+                produto.DataAtualizacao);
 
         /// <summary>
         /// Inicializa o repositório de leitura com o contexto do banco de dados.
@@ -53,21 +73,7 @@ namespace FornoDigitalInfrastructure.Repositories.Produtos
             var itens = await Ordenar(produtos, query.OrdenarPor, query.Direcao)
                 .Skip((int)deslocamento)
                 .Take(query.PageSize)
-                .Select(produto => new ProdutoListagemItem(
-                    produto.Id,
-                    produto.Nome,
-                    produto.Descricao,
-                    produto.Preco,
-                    produto.Disponivel,
-                    produto.UnidadeMedida,
-                    produto.ControlaEstoque,
-                    produto.QuantidadeEstoque,
-                    produto.CodigosBarras
-                        .OrderBy(codigo => codigo.CodigoBarras)
-                        .Select(codigo => codigo.CodigoBarras)
-                        .ToList(),
-                    produto.DataCriacao,
-                    produto.DataAtualizacao))
+                .Select(ProjetarItem)
                 .ToListAsync(cancellationToken);
 
             return new ResultadoPaginado<ProdutoListagemItem>(
@@ -75,6 +81,19 @@ namespace FornoDigitalInfrastructure.Repositories.Produtos
                 query.Page,
                 query.PageSize,
                 totalCount);
+        }
+
+        /// <inheritdoc />
+        public async Task<IReadOnlyList<ProdutoListagemItem>> ListarFavoritosAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.Produtos
+                .AsNoTracking()
+                .Where(produto => produto.Favorito)
+                .OrderBy(produto => produto.Nome)
+                .ThenBy(produto => produto.Id)
+                .Select(ProjetarItem)
+                .ToListAsync(cancellationToken);
         }
 
         /// <summary>
@@ -88,6 +107,7 @@ namespace FornoDigitalInfrastructure.Repositories.Produtos
                 FiltroProduto.EstoqueZerado => produtos.Where(produto =>
                     produto.ControlaEstoque &&
                     (produto.QuantidadeEstoque == null || produto.QuantidadeEstoque <= 0m)),
+                FiltroProduto.Favoritos => produtos.Where(produto => produto.Favorito),
                 _ => produtos
             };
 

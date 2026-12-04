@@ -12,6 +12,7 @@ namespace FornoDigitalApi.Contracts.Produtos
     /// <param name="Descricao">Descrição opcional.</param>
     /// <param name="Preco">Preço de venda em reais.</param>
     /// <param name="Disponivel">Indica se está disponível para venda.</param>
+    /// <param name="Favorito">Indica se o produto foi marcado como favorito.</param>
     /// <param name="UnidadeMedida">Unidade de medida comercial.</param>
     /// <param name="ControlaEstoque">Indica se o estoque é controlado.</param>
     /// <param name="QuantidadeEstoque">Quantidade atual ou nula se o estoque não for controlado.</param>
@@ -25,6 +26,7 @@ namespace FornoDigitalApi.Contracts.Produtos
         string? Descricao,
         decimal Preco,
         bool Disponivel,
+        bool Favorito,
         UnidadeMedidaProduto UnidadeMedida,
         bool ControlaEstoque,
         decimal? QuantidadeEstoque,

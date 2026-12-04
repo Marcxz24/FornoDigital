@@ -204,6 +204,7 @@ Contém informações como:
 - Preço de venda.
 - Unidade de medida.
 - Disponibilidade.
+- Marcação de favorito (`Favorito`), usada para destacar produtos na Visão Geral. A marcação vale para toda a loja, e não por funcionário.
 - Informações de estoque conforme o modelo atual.
 
 `Entities/Produtos/CodigoBarrasProduto.cs.cs`
@@ -355,9 +356,11 @@ FornoDigitalApplication/
 │
 ├── Produtos/
 │   ├── AlterarDisponibilidadeProduto/
+│   ├── AlterarFavoritoProduto/
 │   ├── CadastrarProduto/
 │   ├── EditarProduto/
 │   ├── ListarProdutos/
+│   ├── ListarProdutosFavoritos/
 │   ├── ListarProdutosPaginado/
 │   └── RemoverCodigoBarrasProduto/
 │
@@ -379,6 +382,7 @@ Exemplos:
 - Excluir cliente.
 - Registrar venda.
 - Alterar disponibilidade de produto.
+- Marcar ou desmarcar produto como favorito.
 
 Cada Command transporta os dados necessários para executar determinada operação.
 
@@ -442,6 +446,8 @@ A Application não precisa conhecer como o repositório realiza a persistência.
 | ListarProdutos | Consulta e listagem do catálogo |
 | ListarProdutosPaginado | Listagem paginada com busca, filtro e ordenação |
 | AlterarDisponibilidadeProduto | Alteração da disponibilidade do produto |
+| AlterarFavoritoProduto | Marca ou desmarca o produto como favorito |
+| ListarProdutosFavoritos | Lista os produtos favoritos em ordem alfabética, para o painel da Visão Geral |
 | RemoverCodigoBarrasProduto | Remoção de código de barras associado |
 
 #### Vendas
@@ -735,6 +741,7 @@ Migrations existentes no repositório:
 - `AdicionarIndicesListagens`: índices das listagens paginadas.
 - `AdicionarFormaPagamentoVenda`: inclusão da forma de pagamento nas vendas.
 - `AdicionarIndiceDataCriacaoVenda`: índice da data das vendas, usado nos indicadores.
+- `AdicionarFavoritoProdutos`: coluna `Favorito` na tabela `Produtos` (falsa para os produtos existentes) e índice `IX_Produtos_Favorito_Nome`.
 - `AdicionarFuncionariosEAutenticacao`: tabela de funcionários, tabelas do ASP.NET Core Identity e colunas de autoria.
 
 O arquivo `FornoDigitalDbContextModelSnapshot.cs` representa o estado atual do modelo utilizado pelo EF Core para comparar futuras alterações.
@@ -807,6 +814,7 @@ São divididos entre Requests e Responses.
 - `CriarProdutoRequest.cs`
 - `EditarProdutoRequest.cs`
 - `AlterarDisponibilidadeProdutoRequest.cs`
+- `AlterarFavoritoProdutoRequest.cs`
 - `ProdutoDadosRequest.cs`
 - `ProdutoResponse.cs`
 
@@ -1047,6 +1055,10 @@ Em produção, use as variáveis de ambiente `AdministradorInicial__Nome`, `Admi
 | POST | `/api/funcionarios/{id}/conta` | Administrador |
 | PUT | `/api/funcionarios/{id}/funcoes` | Administrador |
 | POST | `/api/funcionarios/{id}/redefinir-senha` | Administrador |
+| GET | `/api/produtos/favoritos` | ConsultarProdutos |
+| PATCH | `/api/produtos/{id}/favorito` | EditarProdutos |
+
+A listagem paginada de produtos (`GET /api/produtos`) também aceita `filtro=favoritos`.
 
 ## Frontend
 

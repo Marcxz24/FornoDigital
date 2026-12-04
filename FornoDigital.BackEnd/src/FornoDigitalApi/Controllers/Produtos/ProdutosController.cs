@@ -3,9 +3,11 @@ using FornoDigitalApi.Contracts.Comum;
 using FornoDigitalApi.Contracts.Produtos;
 using FornoDigitalApplication.Common.Paginacao;
 using FornoDigitalApplication.Produtos.AlterarDisponibilidadeProduto;
+using FornoDigitalApplication.Produtos.AlterarFavoritoProduto;
 using FornoDigitalApplication.Produtos.CadastrarProduto;
 using FornoDigitalApplication.Produtos.EditarProduto;
 using FornoDigitalApplication.Produtos.ListarProdutos;
+using FornoDigitalApplication.Produtos.ListarProdutosFavoritos;
 using FornoDigitalApplication.Produtos.ListarProdutosPaginado;
 using FornoDigitalApplication.Produtos.RemoverCodigoBarrasProduto;
 using FornoDigitalDomain.Entities.Produtos;
@@ -27,6 +29,8 @@ namespace FornoDigitalApi.Controllers.Produtos
         private readonly AlterarDisponibilidadeProdutoHandler _alterarDisponibilidadeProdutoHandler;
         private readonly RemoverCodigoBarrasProdutoHandler _removerCodigoBarrasProdutoHandler;
         private readonly ListarProdutosPaginadoHandler _listarProdutosPaginadoHandler;
+        private readonly AlterarFavoritoProdutoHandler _alterarFavoritoProdutoHandler;
+        private readonly ListarProdutosFavoritosHandler _listarProdutosFavoritosHandler;
 
         // Valores aceitos no parâmetro filtro da listagem paginada.
         // Os nomes correspondem aos filtros já existentes no frontend.
@@ -36,7 +40,8 @@ namespace FornoDigitalApi.Controllers.Produtos
                 ["todos"] = FiltroProduto.Todos,
                 ["disponiveis"] = FiltroProduto.Disponiveis,
                 ["indisponiveis"] = FiltroProduto.Indisponiveis,
-                ["estoque-zerado"] = FiltroProduto.EstoqueZerado
+                ["estoque-zerado"] = FiltroProduto.EstoqueZerado,
+                ["favoritos"] = FiltroProduto.Favoritos
             };
 
         // Campos aceitos no parâmetro sortBy da listagem paginada.
@@ -57,13 +62,17 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// <param name="alterarDisponibilidadeProdutoHandler">Manipulador responsável por processar o caso de uso de alteração de disponibilidade de produtos.</param>
         /// <param name="removerCodigoBarrasProdutoHandler">Manipulador responsável por processar o caso de uso de remoção de códigos de barras de produtos.</param>
         /// <param name="listarProdutosPaginadoHandler">Manipulador responsável por processar o caso de uso de listagem paginada de produtos.</param>
+        /// <param name="alterarFavoritoProdutoHandler">Manipulador responsável por marcar ou desmarcar produtos como favoritos.</param>
+        /// <param name="listarProdutosFavoritosHandler">Manipulador responsável por listar os produtos favoritos.</param>
         public ProdutosController(
             CadastrarProdutoHandler cadastrarProdutoHandler,
             ListarProdutosHandler listarProdutosHandler,
             EditarProdutoHandler editarProdutoHandler,
             AlterarDisponibilidadeProdutoHandler alterarDisponibilidadeProdutoHandler,
             RemoverCodigoBarrasProdutoHandler removerCodigoBarrasProdutoHandler,
-            ListarProdutosPaginadoHandler listarProdutosPaginadoHandler)
+            ListarProdutosPaginadoHandler listarProdutosPaginadoHandler,
+            AlterarFavoritoProdutoHandler alterarFavoritoProdutoHandler,
+            ListarProdutosFavoritosHandler listarProdutosFavoritosHandler)
         {
             _cadastrarProdutoHandler = cadastrarProdutoHandler;
             _listarProdutosHandler = listarProdutosHandler;
@@ -71,6 +80,8 @@ namespace FornoDigitalApi.Controllers.Produtos
             _alterarDisponibilidadeProdutoHandler = alterarDisponibilidadeProdutoHandler;
             _removerCodigoBarrasProdutoHandler = removerCodigoBarrasProdutoHandler;
             _listarProdutosPaginadoHandler = listarProdutosPaginadoHandler;
+            _alterarFavoritoProdutoHandler = alterarFavoritoProdutoHandler;
+            _listarProdutosFavoritosHandler = listarProdutosFavoritosHandler;
         }
 
         /// <summary>
@@ -152,7 +163,7 @@ namespace FornoDigitalApi.Controllers.Produtos
         /// <param name="pageSize">Registros por página, entre 1 e 100. Padrão: 50.</param>
         /// <param name="search">Termo de busca opcional, com até 100 caracteres.</param>
         /// <param name="filtro">
-        /// Situação: <c>todos</c> (padrão), <c>disponiveis</c>, <c>indisponiveis</c> ou <c>estoque-zerado</c>.
+        /// Situação: <c>todos</c> (padrão), <c>disponiveis</c>, <c>indisponiveis</c>, <c>estoque-zerado</c> ou <c>favoritos</c>.
         /// </param>
         /// <param name="sortBy">Campo de ordenação: <c>nome</c> (padrão), <c>preco</c> ou <c>dataCriacao</c>.</param>
         /// <param name="sortDirection">Direção: <c>asc</c> (padrão) ou <c>desc</c>.</param>
@@ -214,19 +225,7 @@ namespace FornoDigitalApi.Controllers.Produtos
 
                 var response = new ResultadoPaginadoResponse<ProdutoResponse>(
                     Items: resultado.Items
-                        .Select(produto => new ProdutoResponse(
-                            Id: produto.Id,
-                            Nome: produto.Nome,
-                            Descricao: produto.Descricao,
-                            Preco: produto.Preco,
-                            Disponivel: produto.Disponivel,
-                            UnidadeMedida: produto.UnidadeMedida,
-                            ControlaEstoque: produto.ControlaEstoque,
-                            QuantidadeEstoque: produto.QuantidadeEstoque,
-                            TemEstoque: produto.TemEstoque,
-                            CodigosBarras: produto.CodigosBarras,
-                            DataCriacao: produto.DataCriacao,
-                            DataAtualizacao: produto.DataAtualizacao))
+                        .Select(ParaResponse)
                         .ToList(),
                     Page: resultado.Page,
                     PageSize: resultado.PageSize,
@@ -381,11 +380,85 @@ namespace FornoDigitalApi.Controllers.Produtos
             }
         }
 
+        /// <summary>
+        /// Lista os produtos marcados como favoritos, ordenados por nome.
+        /// </summary>
+        /// <remarks>
+        /// Usada pela Visão Geral. Inclui produtos indisponíveis; a situação vem em <c>disponivel</c>.
+        /// </remarks>
+        /// <response code="200">Produtos favoritos; a lista pode estar vazia.</response>
+        [HttpGet("favoritos")]
+        [Authorize(Policy = PoliticasAcesso.ConsultarProdutos)]
+        [ProducesResponseType(typeof(IReadOnlyList<ProdutoResponse>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<IReadOnlyList<ProdutoResponse>>> ListarFavoritos(
+            CancellationToken cancellationToken)
+        {
+            var favoritos = await _listarProdutosFavoritosHandler.ListarAsync(cancellationToken);
+
+            return Ok(favoritos.Select(ParaResponse).ToList());
+        }
+
+        /// <summary>
+        /// Marca ou desmarca um produto como favorito.
+        /// </summary>
+        /// <remarks>
+        /// Informe <c>true</c> para marcar e <c>false</c> para desmarcar. Os demais dados do produto
+        /// são preservados.
+        /// </remarks>
+        /// <param name="id">Identificador do produto.</param>
+        /// <param name="request">Novo estado de favorito.</param>
+        /// <response code="200">Favorito alterado; retorna o produto atualizado.</response>
+        /// <response code="400">ID ou corpo inválido.</response>
+        /// <response code="404">Produto não encontrado.</response>
+        [HttpPatch("{id}/favorito")]
+        [Authorize(Policy = PoliticasAcesso.EditarProdutos)]
+        [ProducesResponseType(typeof(ProdutoResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<ProdutoResponse>> AlterarFavorito(
+            [FromRoute] Guid id,
+            [FromBody] AlterarFavoritoProdutoRequest request)
+        {
+            try
+            {
+                var produto = await _alterarFavoritoProdutoHandler.AlterarAsync(
+                    new AlterarFavoritoProdutoCommand(id, request.Favorito!.Value));
+
+                if (produto is null)
+                {
+                    return NotFound();
+                }
+
+                return Ok(ParaResponse(produto));
+            }
+            catch (ArgumentException exception)
+            {
+                ModelState.AddModelError("produto", exception.Message);
+                return ValidationProblem(ModelState);
+            }
+        }
+
+        private static ProdutoResponse ParaResponse(ProdutoListagemItem produto) => new(
+            Id: produto.Id,
+            Nome: produto.Nome,
+            Descricao: produto.Descricao,
+            Preco: produto.Preco,
+            Disponivel: produto.Disponivel,
+            Favorito: produto.Favorito,
+            UnidadeMedida: produto.UnidadeMedida,
+            ControlaEstoque: produto.ControlaEstoque,
+            QuantidadeEstoque: produto.QuantidadeEstoque,
+            TemEstoque: produto.TemEstoque,
+            CodigosBarras: produto.CodigosBarras,
+            DataCriacao: produto.DataCriacao,
+            DataAtualizacao: produto.DataAtualizacao);
+
         private static ProdutoResponse ParaResponse(Produto produto) => new(
             Id: produto.Id,
             Nome: produto.Nome,
             Preco: produto.Preco,
             Disponivel: produto.Disponivel,
+            Favorito: produto.Favorito,
             UnidadeMedida: produto.UnidadeMedida,
             ControlaEstoque: produto.ControlaEstoque,
             Descricao: produto.Descricao,

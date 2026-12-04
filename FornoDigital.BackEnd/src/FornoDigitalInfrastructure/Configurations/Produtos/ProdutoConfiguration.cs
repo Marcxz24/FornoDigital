@@ -53,6 +53,11 @@ namespace FornoDigitalInfrastructure.Configurations.Produtos
                 .HasColumnName("Disponivel")
                 .IsRequired();
 
+            // Configuração da coluna que indica se o produto é favorito (obrigatória, falso por padrão).
+            builder.Property(p => p.Favorito)
+                .HasColumnName("Favorito")
+                .IsRequired();
+
             // Configura a unidade de medida convertendo o Enum para o seu valor inteiro correspondente
             builder.Property(p => p.UnidadeMedida)
                 .HasColumnName("Unidade_Medida")
@@ -88,6 +93,10 @@ namespace FornoDigitalInfrastructure.Configurations.Produtos
             // (Nome, com Id como desempate) sem ordenar a tabela inteira em memória.
             builder.HasIndex(produto => new { produto.Nome, produto.Id })
                 .HasDatabaseName("IX_Produtos_Nome_Id");
+
+            // Índice usado pela lista de favoritos da Visão Geral, ordenada por nome.
+            builder.HasIndex(produto => new { produto.Favorito, produto.Nome })
+                .HasDatabaseName("IX_Produtos_Favorito_Nome");
 
             // Mapeia os códigos de barras em uma tabela própria pertencente ao Produto.
             builder.OwnsMany<CodigoBarrasProduto>(

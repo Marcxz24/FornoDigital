@@ -649,6 +649,10 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("Disponivel");
 
+                    b.Property<bool>("Favorito")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Favorito");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -668,6 +672,9 @@ namespace FornoDigitalInfrastructure.Migrations
                         .HasColumnName("Unidade_Medida");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Favorito", "Nome")
+                        .HasDatabaseName("IX_Produtos_Favorito_Nome");
 
                     b.HasIndex("Nome", "Id")
                         .HasDatabaseName("IX_Produtos_Nome_Id");

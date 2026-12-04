@@ -16,5 +16,11 @@ namespace FornoDigitalApplication.Produtos.ListarProdutosPaginado
         Task<ResultadoPaginado<ProdutoListagemItem>> ListarPaginadoAsync(
             ListarProdutosPaginadoQuery query,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Retorna os produtos marcados como favoritos, ordenados por nome.
+        /// </summary>
+        /// <param name="cancellationToken">Token para cancelar a consulta.</param>
+        Task<IReadOnlyList<ProdutoListagemItem>> ListarFavoritosAsync(CancellationToken cancellationToken = default);
     }
 }

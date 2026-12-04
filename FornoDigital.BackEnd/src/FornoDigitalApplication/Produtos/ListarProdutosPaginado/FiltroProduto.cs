@@ -15,6 +15,9 @@
         Indisponiveis = 2,
 
         /// <summary>Produtos que controlam estoque e estão com quantidade zero ou sem quantidade.</summary>
-        EstoqueZerado = 3
+        EstoqueZerado = 3,
+
+        /// <summary>Somente produtos marcados como favoritos.</summary>
+        Favoritos = 4
     }
 }

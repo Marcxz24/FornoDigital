@@ -44,9 +44,11 @@ using FornoDigitalApplication.Ofertas.EditarOferta;
 using FornoDigitalApplication.Ofertas.ListarOfertasPaginado;
 using FornoDigitalApplication.Ofertas.ListarOfertasVigentes;
 using FornoDigitalApplication.Produtos.AlterarDisponibilidadeProduto;
+using FornoDigitalApplication.Produtos.AlterarFavoritoProduto;
 using FornoDigitalApplication.Produtos.CadastrarProduto;
 using FornoDigitalApplication.Produtos.EditarProduto;
 using FornoDigitalApplication.Produtos.ListarProdutos;
+using FornoDigitalApplication.Produtos.ListarProdutosFavoritos;
 using FornoDigitalApplication.Produtos.ListarProdutosPaginado;
 using FornoDigitalApplication.Produtos.RemoverCodigoBarrasProduto;
 using FornoDigitalApplication.Vendas.CalcularVenda;
@@ -137,6 +139,8 @@ builder.Services.AddScoped<AlterarDisponibilidadeProdutoHandler>();
 builder.Services.AddScoped<RemoverCodigoBarrasProdutoHandler>();
 builder.Services.AddScoped<IProdutoConsultaRepository, ProdutoConsultaRepository>();
 builder.Services.AddScoped<ListarProdutosPaginadoHandler>();
+builder.Services.AddScoped<AlterarFavoritoProdutoHandler>();
+builder.Services.AddScoped<ListarProdutosFavoritosHandler>();
 
 // -- Representa todos os serviços relacionados à entidade Venda
 builder.Services.AddScoped<IVendaRepository, VendaRepository>();

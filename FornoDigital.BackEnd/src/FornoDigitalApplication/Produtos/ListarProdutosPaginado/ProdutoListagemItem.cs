@@ -12,6 +12,7 @@ namespace FornoDigitalApplication.Produtos.ListarProdutosPaginado
         string? Descricao,
         decimal Preco,
         bool Disponivel,
+        bool Favorito,
         UnidadeMedidaProduto UnidadeMedida,
         bool ControlaEstoque,
         decimal? QuantidadeEstoque,

@@ -34,6 +34,12 @@ namespace FornoDigitalDomain.Entities.Produtos
         public bool Disponivel { get; private set; }
 
         /// <summary>
+        /// Obtém um valor que indica se o produto foi marcado como favorito do estabelecimento.
+        /// Os favoritos aparecem em destaque na Visão Geral.
+        /// </summary>
+        public bool Favorito { get; private set; }
+
+        /// <summary>
         /// Obtém a unidade de medida comercial associada ao produto.
         /// </summary>
         public UnidadeMedidaProduto UnidadeMedida { get; private set; }
@@ -257,6 +263,21 @@ namespace FornoDigitalDomain.Entities.Produtos
         public void AlterarDisponibilidade(bool disponivel)
         {
             Disponivel = disponivel;
+            RegistrarAtualizacao();
+        }
+
+        /// <summary>
+        /// Marca ou desmarca o produto como favorito.
+        /// </summary>
+        /// <param name="favorito">True para marcar e false para desmarcar.</param>
+        public void AlterarFavorito(bool favorito)
+        {
+            if (Favorito == favorito)
+            {
+                return;
+            }
+
+            Favorito = favorito;
             RegistrarAtualizacao();
         }
 
