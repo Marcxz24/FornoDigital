@@ -271,6 +271,7 @@ Estrutura:
 dashboard/
 ├── components/
 │   ├── ClientList.tsx
+│   ├── FavoriteProducts.tsx
 │   ├── ProductList.tsx
 │   ├── Sidebar.tsx
 │   └── SummaryCards.tsx
@@ -281,9 +282,12 @@ dashboard/
 ├── pages/
 │   └── DashboardPage.tsx
 │
-└── styles/
-    ├── dashboard.css
-    └── sidebar.css
+├── styles/
+│   ├── dashboard.css
+│   └── sidebar.css
+│
+└── utils/
+    └── estoqueProduto.ts
 ```
 
 Responsabilidades:
@@ -291,6 +295,7 @@ Responsabilidades:
 - Apresentar o painel principal.
 - Exibir informações resumidas.
 - Exibir os gráficos de vendas dos últimos 30 dias (componente `IndicadoresDashboard`, da feature de indicadores).
+- Exibir os produtos favoritos ao lado dos mais vendidos (`FavoriteProducts`). Quem pode editar produtos também consegue desmarcar o favorito por ali.
 - Organizar a navegação lateral.
 - Apresentar informações de clientes e produtos.
 
@@ -343,7 +348,7 @@ Os valores são calculados pela API; o frontend apenas apresenta os resultados.
 
 A página é carregada sob demanda (`React.lazy`), para que a biblioteca de gráficos só seja baixada quando a tela for aberta.
 
-O componente `IndicadoresDashboard` exibe na Visão geral, abaixo dos cards de resumo, os gráficos de barras dos produtos mais vendidos e do faturamento por forma de pagamento dos últimos 30 dias. Ele também é carregado sob demanda pelo `DashboardPage`.
+O componente `IndicadoresDashboard` exibe na Visão geral, abaixo dos cards de resumo, os gráficos de barras dos produtos mais vendidos e do faturamento por forma de pagamento dos últimos 30 dias. Ele também é carregado sob demanda pelo `DashboardPage`, que passa o painel de favoritos pela propriedade `painelAoLadoDoRanking`. Assim os favoritos ficam ao lado dos mais vendidos e continuam visíveis mesmo sem vendas no período ou quando os gráficos falham.
 
 #### Produtos
 
@@ -379,7 +384,8 @@ Responsabilidades:
 - Cadastro de produtos.
 - Edição de produtos.
 - Listagem do catálogo.
-- Filtros de produtos.
+- Filtros de produtos, incluindo o filtro "Favoritos".
+- Marcação de favoritos pela estrela ao lado do nome, disponível para quem pode editar produtos.
 - Gerenciamento dos dados e integração com a API.
 
 #### Vendas
@@ -530,7 +536,7 @@ Centraliza as chamadas HTTP relacionadas aos indicadores de vendas.
 
 #### produtosApi.ts
 
-Centraliza as chamadas HTTP relacionadas aos produtos.
+Centraliza as chamadas HTTP relacionadas aos produtos, incluindo `alterarFavoritoProduto` e `listarProdutosFavoritos`.
 
 #### vendasApi.ts
 

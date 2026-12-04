@@ -1,5 +1,6 @@
 import type {
   AlterarDisponibilidadeProdutoRequest,
+  AlterarFavoritoProdutoRequest,
   EditarProdutoRequest,
   FiltroProduto,
   OrdenacaoProduto,
@@ -85,6 +86,26 @@ export function alterarDisponibilidadeProduto(
     `/api/produtos/${encodeURIComponent(id)}/disponibilidade`,
     request,
   );
+}
+
+/**
+ * Marca ou desmarca o produto como favorito e retorna sua representação atualizada.
+ */
+export function alterarFavoritoProduto(
+  id: string,
+  request: AlterarFavoritoProdutoRequest,
+): Promise<Produto> {
+  return patchJson<AlterarFavoritoProdutoRequest, Produto>(
+    `/api/produtos/${encodeURIComponent(id)}/favorito`,
+    request,
+  );
+}
+
+/**
+ * Busca os produtos marcados como favoritos, ordenados por nome.
+ */
+export function listarProdutosFavoritos(): Promise<Produto[]> {
+  return getJson<Produto[]>("/api/produtos/favoritos");
 }
 
 /**

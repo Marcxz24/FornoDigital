@@ -635,3 +635,60 @@
     align-items: flex-start;
   }
 }
+
+/* Favoritos: estrela no catálogo e no painel da Visão Geral */
+.product-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.product-favorite-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+span.product-favorite-toggle {
+  cursor: default;
+}
+
+.product-favorite-toggle svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.product-favorite-toggle:hover:not(:disabled) {
+  color: var(--warning);
+}
+
+.product-favorite-active {
+  color: var(--warning);
+}
+
+.product-favorite-active svg {
+  fill: currentColor;
+}
+
+.product-favorite-toggle:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.product-favorite-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

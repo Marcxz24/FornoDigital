@@ -4,6 +4,7 @@ import { ErrorState } from "../../../shared/components/ErrorState";
 import { LoadingState } from "../../../shared/components/LoadingState";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import { formatUnidadeMedida } from "../../../shared/utils/unidadeMedida";
+import { getStockStatus, getStockStatusClass } from "../utils/estoqueProduto";
 
 /**
  * Define as propriedades (props) aceitas pelo componente <see cref="ProductList"/>.
@@ -15,53 +16,6 @@ interface ProductListProps {
   loading: boolean;
   /** Mensagem de erro caso ocorra uma falha ao carregar os produtos. */
   error: string | null;
-}
-
-/**
- * Função utilitária para determinar e descrever o status de estoque atual de um produto 
- * com base em sua disponibilidade, controle de estoque e quantidade remanescente.
- * 
- * @vinculado ProductList
- */
-function getStockStatus(produto: Produto): string {
-  if (!produto.disponivel) {
-    return "Indisponível";
-  }
-
-  if (!produto.controlaEstoque) {
-    return "Disponível · estoque não controlado";
-  }
-
-  if (produto.quantidadeEstoque === null) {
-    return "Quantidade em estoque não informada";
-  }
-
-  if (produto.quantidadeEstoque > 0) {
-    const quantidade = produto.quantidadeEstoque.toLocaleString("pt-BR");
-    const unidade = formatUnidadeMedida(produto.unidadeMedida);
-
-    return `${quantidade} ${unidade} · Em estoque`;
-  }
-
-  return "Sem estoque";
-}
-
-/**
- * Função utilitária para determinar a classe CSS correspondente ao status de estoque do produto, 
- * permitindo aplicar estilizações visuais diferenciadas (indisponível, sem estoque ou disponível).
- * 
- * @vinculado ProductList
- */
-function getStockStatusClass(produto: Produto): string {
-  if (!produto.disponivel) {
-    return "status-unavailable";
-  }
-
-  if (produto.controlaEstoque && produto.quantidadeEstoque === 0) {
-    return "status-out-of-stock";
-  }
-
-  return "status-available";
 }
 
 /**

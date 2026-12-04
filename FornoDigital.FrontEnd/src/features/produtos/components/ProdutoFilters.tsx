@@ -14,6 +14,7 @@ const filtros: { valor: FiltroProduto; rotulo: string }[] = [
   { valor: "disponiveis", rotulo: "Disponíveis" },
   { valor: "indisponiveis", rotulo: "Indisponíveis" },
   { valor: "estoque-zerado", rotulo: "Estoque zerado" },
+  { valor: "favoritos", rotulo: "Favoritos" },
 ];
 
 /**

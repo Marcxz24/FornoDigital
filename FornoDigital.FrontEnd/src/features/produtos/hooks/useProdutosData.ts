@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   alterarDisponibilidadeProduto,
+  alterarFavoritoProduto,
   cadastrarProduto,
   editarProduto,
   listarProdutosPaginado,
@@ -23,7 +24,7 @@ interface OpcoesProdutosData {
 
 /**
  * Coordena o catálogo paginado e as operações de cadastro, edição,
- * disponibilidade e remoção individual de códigos de barras.
+ * disponibilidade, favoritos e remoção individual de códigos de barras.
  * Busca, filtro, ordenação e paginação são feitos pela API; após cada
  * operação concluída, a página atual é consultada novamente.
  */
@@ -40,6 +41,7 @@ export function useProdutosData({ carregarCatalogo = true }: OpcoesProdutosData 
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [alterandoDisponibilidadeId, setAlterandoDisponibilidadeId] =
     useState<string | null>(null);
+  const [alterandoFavoritoId, setAlterandoFavoritoId] = useState<string | null>(null);
   const [codigoBarrasEmRemocao, setCodigoBarrasEmRemocao] = useState<
     string | null
   >(null);
@@ -103,6 +105,23 @@ export function useProdutosData({ carregarCatalogo = true }: OpcoesProdutosData 
   }
 
   /**
+   * Marca ou desmarca o produto como favorito e consulta novamente a página,
+   * para que o filtro "Favoritos" continue correto.
+   */
+  async function alterarFavorito(id: string, favorito: boolean): Promise<Produto> {
+    setAlterandoFavoritoId(id);
+
+    try {
+      const produtoAtualizado = await alterarFavoritoProduto(id, { favorito });
+      recarregar();
+
+      return produtoAtualizado;
+    } finally {
+      setAlterandoFavoritoId(null);
+    }
+  }
+
+  /**
    * Remove um código pela API. A remoção é gravada imediatamente no banco;
    * o catálogo é consultado novamente somente após a confirmação HTTP.
    */
@@ -125,10 +144,12 @@ export function useProdutosData({ carregarCatalogo = true }: OpcoesProdutosData 
     salvando,
     editandoId,
     alterandoDisponibilidadeId,
+    alterandoFavoritoId,
     codigoBarrasEmRemocao,
     cadastrar,
     atualizar,
     alterarDisponibilidade,
+    alterarFavorito,
     removerCodigoBarras,
   };
 }

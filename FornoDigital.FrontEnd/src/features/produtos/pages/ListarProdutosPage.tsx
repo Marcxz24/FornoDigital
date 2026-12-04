@@ -21,8 +21,8 @@ interface ListarProdutosPageProps {
 const formatarNumero = new Intl.NumberFormat("pt-BR");
 
 /**
- * Exibe o catálogo paginado e coordena busca, filtros, edição, disponibilidade
- * e remoção individual de códigos de barras (feita no formulário de edição).
+ * Exibe o catálogo paginado e coordena busca, filtros, edição, disponibilidade,
+ * favoritos e remoção individual de códigos de barras (feita no formulário de edição).
  */
 export function ListarProdutosPage({
   theme,
@@ -37,9 +37,11 @@ export function ListarProdutosPage({
     catalogo,
     editandoId,
     alterandoDisponibilidadeId,
+    alterandoFavoritoId,
     codigoBarrasEmRemocao,
     atualizar,
     alterarDisponibilidade,
+    alterarFavorito,
     removerCodigoBarras: removerCodigoBarrasDaApi,
   } = useProdutosData();
 
@@ -119,6 +121,30 @@ export function ListarProdutosPage({
         error instanceof Error
           ? error.message
           : "Não foi possível alterar a disponibilidade do produto.",
+      );
+    }
+  }
+
+  /**
+   * Marca ou desmarca o produto como favorito. A ação é simples de desfazer,
+   * por isso não pede confirmação.
+   */
+  async function alternarFavorito(produto: Produto) {
+    try {
+      const produtoAtualizado = await alterarFavorito(produto.id, !produto.favorito);
+
+      void notificar(
+        "success",
+        produtoAtualizado.favorito
+          ? `${produtoAtualizado.nome} adicionado aos favoritos.`
+          : `${produtoAtualizado.nome} removido dos favoritos.`,
+      );
+    } catch (error: unknown) {
+      void notificar(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível alterar o favorito do produto.",
       );
     }
   }
@@ -252,6 +278,8 @@ export function ListarProdutosPage({
             buscaOuFiltroAtivo={buscaOuFiltroAtivo}
             ordenacao={catalogo.ordenacao}
             produtoEmOperacaoId={alterandoDisponibilidadeId}
+            produtoFavoritoEmOperacaoId={alterandoFavoritoId}
+            onAlternarFavorito={podeEditar ? alternarFavorito : undefined}
             onOrdenar={catalogo.ordenarPor}
             onMudarPagina={catalogo.irParaPagina}
             onRecarregar={catalogo.recarregar}

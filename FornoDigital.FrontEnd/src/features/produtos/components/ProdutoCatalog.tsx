@@ -20,11 +20,14 @@ interface ProdutoCatalogProps {
   buscaOuFiltroAtivo: boolean;
   ordenacao: Ordenacao<OrdenacaoProduto>;
   produtoEmOperacaoId?: string | null;
+  produtoFavoritoEmOperacaoId?: string | null;
   onOrdenar: (campo: OrdenacaoProduto) => void;
   onMudarPagina: (pagina: number) => void;
   onRecarregar: () => void;
   onEditar?: (produto: Produto) => void;
   onAlternarDisponibilidade?: (produto: Produto) => void;
+  /** Ausente quando a sessão não pode alterar favoritos: a estrela fica apenas informativa. */
+  onAlternarFavorito?: (produto: Produto) => void;
 }
 
 const formatarQuantidade = new Intl.NumberFormat("pt-BR", {
@@ -69,11 +72,13 @@ export function ProdutoCatalog({
   buscaOuFiltroAtivo,
   ordenacao,
   produtoEmOperacaoId,
+  produtoFavoritoEmOperacaoId,
   onOrdenar,
   onMudarPagina,
   onRecarregar,
   onEditar,
   onAlternarDisponibilidade,
+  onAlternarFavorito,
 }: ProdutoCatalogProps) {
   if (erro) {
     return (
@@ -142,7 +147,41 @@ export function ProdutoCatalog({
               return (
                 <tr key={produto.id}>
                   <td>
-                    <span className="data-grid-cell-primary">{produto.nome}</span>
+                    <span className="product-name-cell">
+                      {onAlternarFavorito ? (
+                        <button
+                          className={`product-favorite-toggle${produto.favorito ? " product-favorite-active" : ""}`}
+                          type="button"
+                          onClick={() => onAlternarFavorito(produto)}
+                          disabled={produtoFavoritoEmOperacaoId === produto.id}
+                          aria-pressed={produto.favorito}
+                          aria-label={
+                            produto.favorito
+                              ? `Remover ${produto.nome} dos favoritos`
+                              : `Marcar ${produto.nome} como favorito`
+                          }
+                          title={produto.favorito ? "Remover dos favoritos" : "Marcar como favorito"}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" />
+                          </svg>
+                        </button>
+                      ) : (
+                        produto.favorito && (
+                          <span
+                            className="product-favorite-toggle product-favorite-active"
+                            role="img"
+                            aria-label="Favorito"
+                            title="Favorito"
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" />
+                            </svg>
+                          </span>
+                        )
+                      )}
+                      <span className="data-grid-cell-primary">{produto.nome}</span>
+                    </span>
                     {produto.descricao?.trim() && (
                       <span
                         className="data-grid-cell-secondary"

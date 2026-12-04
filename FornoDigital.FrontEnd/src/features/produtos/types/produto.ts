@@ -13,6 +13,8 @@ export interface Produto {
   preco: number;
   /** Indica se o produto está atualmente disponível para comercialização. */
   disponivel: boolean;
+  /** Indica se o produto foi marcado como favorito (exibido na Visão Geral). */
+  favorito: boolean;
   /** Código numérico correspondente à unidade de medida comercial do produto. */
   unidadeMedida: number;
   /** Indica se o sistema gerencia e controla quantitativamente o estoque deste produto. */
@@ -65,13 +67,21 @@ export interface AlterarDisponibilidadeProdutoRequest {
 }
 
 /**
+ * Pedido usado para marcar ou desmarcar um produto como favorito.
+ */
+export interface AlterarFavoritoProdutoRequest {
+  favorito: boolean;
+}
+
+/**
  * Filtros de situação aceitos pela listagem de produtos.
  */
 export type FiltroProduto =
   | "todos"
   | "disponiveis"
   | "indisponiveis"
-  | "estoque-zerado";
+  | "estoque-zerado"
+  | "favoritos";
 
 /**
  * Campos aceitos pela API para ordenar a listagem de produtos.

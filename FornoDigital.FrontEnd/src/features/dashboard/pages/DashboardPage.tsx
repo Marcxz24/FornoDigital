@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { LoadingState } from "../../../shared/components/LoadingState";
 import { ClientList } from "../components/ClientList";
+import { FavoriteProducts } from "../components/FavoriteProducts";
 import { ProductList } from "../components/ProductList";
 import { SummaryCards } from "../components/SummaryCards";
 import { useDashboardData } from "../hooks/useDashboardData";
@@ -92,9 +93,9 @@ export function DashboardPage({
         }
       />
 
-      {/* Gráficos de vendas dos últimos 30 dias */}
+      {/* Gráficos de vendas dos últimos 30 dias, com os produtos favoritos ao lado dos mais vendidos */}
       <Suspense fallback={<LoadingState message="Carregando gráficos de vendas..." />}>
-        <IndicadoresDashboard />
+        <IndicadoresDashboard painelAoLadoDoRanking={<FavoriteProducts />} />
       </Suspense>
 
       {/* Seções contendo as listas detalhadas de clientes e produtos */}
